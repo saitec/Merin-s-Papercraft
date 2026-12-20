@@ -5,10 +5,12 @@ Files: raw_assets\Scene_3_Summer.glb [4.09MB] > C:\Users\andre\My Stuff\VS Code 
 */
 
 import { useKTX2Texture } from "../utils/ktxLoader";
-import React, { useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
+import { useCurveProgressStore } from "../../store/useCurveProgressStore";
 import { useGLTF } from "@react-three/drei";
 import gsap from "gsap";
 import { AnimateMesh } from "../components/AnimateMesh";
+import { isPaper, labelBox, stripDarkLetters } from "../utils/stripLetters";
 
 export default function Model(props) {
   const { nodes, materials } = useGLTF(
@@ -20,48 +22,127 @@ export default function Model(props) {
   const texture_3 = useKTX2Texture("/textures/Scene_3_Summer_3.webp");
   const texture_4 = useKTX2Texture("/textures/Scene_3_Summer_4.webp");
 
+  // The old city labels ("Shanghai, China", "Austin, Texas"...) are 3D letters coloured from dark
+  // swatches. The new labels are printed on the wall and photo mounts, so drop those letters.
+  const summer1Geometry = useMemo(
+    () => stripDarkLetters(nodes.Scene_3_Summer_1, texture_1),
+    [nodes, texture_1],
+  );
+  const photoLabelBoxes = useMemo(
+    () => [labelBox(nodes.Scene_3_Summer_Shanghai, 2600), labelBox(nodes.Scene_3_Summer_1_Boston, 3300)],
+    [nodes],
+  );
+  const summer3Geometry = useMemo(
+    () => stripDarkLetters(nodes.Scene_3_Summer_3, texture_3, photoLabelBoxes),
+    [nodes, texture_3, photoLabelBoxes],
+  );
+  // Summer_4 also holds a blank paper strip over the Bengaluru photo's label: drop it too
+  const summer4Geometry = useMemo(
+    () =>
+      stripDarkLetters(
+        { ...nodes.Scene_3_Summer_4_Bike_Sign_Summer_3_2, name: "Scene_3_Summer_4_Bike_Sign",
+          geometry: stripDarkLetters(nodes.Scene_3_Summer_4_Bike_Sign_Summer_3_2, texture_4, photoLabelBoxes) },
+        texture_4,
+        [photoLabelBoxes[0]],
+        isPaper,
+      ),
+    [nodes, texture_4, photoLabelBoxes],
+  );
+
   const starbucksSignRef = useRef();
   const blenderSignRef = useRef();
   const figmaSignRef = useRef();
   const psychiatristSignRef = useRef();
 
-  const FLOAT_AMOUNT = 3;
-  const DURATION = 0.4;
+  // Job cards (LOOP, PUMA, Meta x2) hide under the sand and spring up, paper-style,
+  // when the camera reaches the summer wall; hovering a city photo lifts its card.
+  const HIDE = 2.2;
+  const LIFT = 1.1;
+  const SUMMER = [0.43, 0.83];
+
+  const starbucksBaseY =
+    nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.position.y;
+  const blenderBaseY =
+    nodes.Scene_3_Summer_2_Blender_Sign_Summer_3_2.position.y;
+  const figmaBaseY =
+    nodes.Scene_3_Summer_2_Figma_Sign_Summer_3_2.position.y;
+  const psychiatristBaseY =
+    nodes.Scene_3_Summer_2_Psychiatrist_Sign_Summer_3_2.position.y;
+
+  const signs = [
+    [figmaSignRef, figmaBaseY],
+    [psychiatristSignRef, psychiatristBaseY],
+    [blenderSignRef, blenderBaseY],
+    [starbucksSignRef, starbucksBaseY],
+  ];
+  const raised = useRef(false);
+  const hovered = useRef(new Set());
+
+  const targetY = (ref, baseY) =>
+    baseY + (hovered.current.has(ref) ? LIFT : 0);
+
+  const raise = () => {
+    signs.forEach(([ref, baseY], i) => {
+      if (!ref.current) return;
+      gsap.killTweensOf(ref.current.position);
+      gsap.to(ref.current.position, {
+        y: targetY(ref, baseY),
+        duration: 0.75,
+        delay: i * 0.08,
+        ease: "back.out(2.4)",
+      });
+      gsap.fromTo(
+        ref.current.rotation,
+        { z: (i % 2 ? -1 : 1) * 0.09 },
+        { z: 0, duration: 1.1, delay: i * 0.08 + 0.2, ease: "elastic.out(1, 0.35)" },
+      );
+    });
+  };
+
+  const lower = () => {
+    signs.forEach(([ref, baseY], i) => {
+      if (!ref.current) return;
+      gsap.killTweensOf(ref.current.position);
+      gsap.to(ref.current.position, {
+        y: baseY - HIDE,
+        duration: 0.35,
+        delay: (signs.length - 1 - i) * 0.05,
+        ease: "power2.in",
+      });
+    });
+  };
+
+  useEffect(() => {
+    const check = (p) => {
+      const inSummer = p > SUMMER[0] && p < SUMMER[1];
+      if (inSummer && !raised.current) { raised.current = true; raise(); }
+      else if (!inSummer && raised.current) { raised.current = false; lower(); }
+    };
+    check(useCurveProgressStore.getState().scrollProgress);
+    return useCurveProgressStore.subscribe((st) => check(st.scrollProgress));
+  }, []);
 
   const createHoverHandlers = (signRef, baseY) => ({
     onPointerEnter: (e) => {
       e.stopPropagation();
       document.body.style.cursor = "pointer";
-      gsap.to(signRef.current.position, {
-        y: baseY + FLOAT_AMOUNT,
-        duration: DURATION,
-        ease: "power2.out",
-      });
+      hovered.current.add(signRef);
+      if (raised.current)
+        gsap.to(signRef.current.position, { y: baseY + LIFT, duration: 0.5, ease: "back.out(3)" });
     },
     onPointerLeave: (e) => {
       e.stopPropagation();
       document.body.style.cursor = "auto";
-      gsap.to(signRef.current.position, {
-        y: baseY,
-        duration: DURATION,
-        ease: "power2.inOut",
-      });
+      hovered.current.delete(signRef);
+      if (raised.current)
+        gsap.to(signRef.current.position, { y: baseY, duration: 0.4, ease: "power2.inOut" });
     },
   });
-
-  const starbucksBaseY =
-    nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.position.y - 2;
-  const blenderBaseY =
-    nodes.Scene_3_Summer_2_Blender_Sign_Summer_3_2.position.y - 2;
-  const figmaBaseY =
-    nodes.Scene_3_Summer_2_Figma_Sign_Summer_3_2.position.y - 2;
-  const psychiatristBaseY =
-    nodes.Scene_3_Summer_2_Psychiatrist_Sign_Summer_3_2.position.y - 2;
 
   return (
     <group {...props} dispose={null}>
       <mesh
-        geometry={nodes.Scene_3_Summer_1.geometry}
+        geometry={summer1Geometry}
         material={texture_1}
         position={nodes.Scene_3_Summer_1.position}
       />
@@ -70,7 +151,7 @@ export default function Model(props) {
         geometry={nodes.Scene_3_Summer_Shanghai.geometry}
         material={texture_1}
         position={nodes.Scene_3_Summer_Shanghai.position}
-        {...createHoverHandlers(starbucksSignRef, starbucksBaseY)}
+        {...createHoverHandlers(figmaSignRef, figmaBaseY)}
       />
 
       <mesh
@@ -84,14 +165,14 @@ export default function Model(props) {
         geometry={nodes.Scene_3_Summer_1_Cali.geometry}
         material={texture_1}
         position={nodes.Scene_3_Summer_1_Cali.position}
-        {...createHoverHandlers(figmaSignRef, figmaBaseY)}
+        {...createHoverHandlers(psychiatristSignRef, psychiatristBaseY)}
       />
 
       <mesh
         geometry={nodes.Scene_3_Summer_1_Boston.geometry}
         material={texture_1}
         position={nodes.Scene_3_Summer_1_Boston.position}
-        {...createHoverHandlers(psychiatristSignRef, psychiatristBaseY)}
+        {...createHoverHandlers(starbucksSignRef, starbucksBaseY)}
       />
 
       <mesh
@@ -106,7 +187,7 @@ export default function Model(props) {
         material={texture_2}
         position={[
           nodes.Scene_3_Summer_2_Figma_Sign_Summer_3_2.position.x,
-          figmaBaseY,
+          figmaBaseY - HIDE,
           nodes.Scene_3_Summer_2_Figma_Sign_Summer_3_2.position.z,
         ]}
       />
@@ -117,7 +198,7 @@ export default function Model(props) {
         material={texture_2}
         position={[
           nodes.Scene_3_Summer_2_Psychiatrist_Sign_Summer_3_2.position.x,
-          psychiatristBaseY,
+          psychiatristBaseY - HIDE,
           nodes.Scene_3_Summer_2_Psychiatrist_Sign_Summer_3_2.position.z,
         ]}
       />
@@ -128,7 +209,7 @@ export default function Model(props) {
         material={texture_2}
         position={[
           nodes.Scene_3_Summer_2_Blender_Sign_Summer_3_2.position.x,
-          blenderBaseY,
+          blenderBaseY - HIDE,
           nodes.Scene_3_Summer_2_Blender_Sign_Summer_3_2.position.z,
         ]}
       />
@@ -215,7 +296,7 @@ export default function Model(props) {
       />
 
       <mesh
-        geometry={nodes.Scene_3_Summer_3.geometry}
+        geometry={summer3Geometry}
         material={texture_3}
         position={nodes.Scene_3_Summer_3.position}
       />
@@ -226,7 +307,7 @@ export default function Model(props) {
         material={texture_4}
         position={[
           nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.position.x,
-          starbucksBaseY,
+          starbucksBaseY - HIDE,
           nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.position.z,
         ]}
       />
@@ -283,7 +364,7 @@ export default function Model(props) {
       </AnimateMesh>
 
       <mesh
-        geometry={nodes.Scene_3_Summer_4_Bike_Sign_Summer_3_2.geometry}
+        geometry={summer4Geometry}
         material={texture_4}
         position={nodes.Scene_3_Summer_4_Bike_Sign_Summer_3_2.position}
       />

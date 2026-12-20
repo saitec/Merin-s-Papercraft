@@ -5,7 +5,8 @@ Files: raw_assets\Scene_1_Winter.glb [2.79MB] > C:\Users\andre\My Stuff\VS Code 
 */
 
 import { useKTX2Texture } from "../utils/ktxLoader";
-import React, { useRef } from "react";
+import React, { useMemo, useRef } from "react";
+import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { AnimateMesh } from "../components/AnimateMesh";
 import { useFrame } from "@react-three/fiber";
@@ -19,6 +20,65 @@ export default function Model(props) {
   const texture_2 = useKTX2Texture("/textures/Scene_1_Winter_2.webp", false);
   const texture_3 = useKTX2Texture("/textures/Scene_1_Winter_3.webp", false);
   const texture_4 = useKTX2Texture("/textures/Scene_1_Winter_4.webp", false);
+
+  // The hanging title sign's white 3D letters spelled the original owner's name. They are baked into
+  // the Winter_2 mesh, so drop those triangles; the sign texture now prints "Merin's Papercraft World".
+  const winter2Geometry = useMemo(() => {
+    const g = nodes.Scene_1_Winter_2_Baked.geometry.clone();
+    const pos = g.attributes.position;
+    const uv = g.attributes.uv;
+    const index = g.index ? Array.from(g.index.array) : [...Array(pos.count).keys()];
+    const S = 2048;
+    const onSign = (i) => {
+      const u = uv.getX(i) * S, v = uv.getY(i) * S;
+      return u > 15 && u < 717 && v > 1223 && v < 1492;
+    };
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const ab = new THREE.Vector3(), ac = new THREE.Vector3(), nrm = new THREE.Vector3();
+    const tris = index.length / 3;
+    // the sign's printed face: the biggest triangles sampling the blue sign area
+    const face = [];
+    for (let t = 0; t < tris; t++) {
+      const [i, j, k] = [index[t * 3], index[t * 3 + 1], index[t * 3 + 2]];
+      if (!(onSign(i) && onSign(j) && onSign(k))) continue;
+      a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, j); c.fromBufferAttribute(pos, k);
+      ab.subVectors(b, a); ac.subVectors(c, a); nrm.crossVectors(ab, ac);
+      face.push({ t, area: nrm.length() / 2, n: nrm.clone().normalize(), p: [a.clone(), b.clone(), c.clone()] });
+    }
+    face.sort((x, y) => y.area - x.area);
+    const big = face.filter((f) => f.area > face[0].area * 0.3 && f.n.dot(face[0].n) > 0.95);
+    const N = face[0].n.clone();
+    const P0 = face[0].p[0];
+    // in-plane axes and the face's extent along them
+    const U = new THREE.Vector3().crossVectors(N, Math.abs(N.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
+    const V = new THREE.Vector3().crossVectors(N, U);
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    const d = new THREE.Vector3();
+    big.forEach((f) => f.p.forEach((q) => {
+      d.subVectors(q, P0);
+      u0 = Math.min(u0, d.dot(U)); u1 = Math.max(u1, d.dot(U));
+      v0 = Math.min(v0, d.dot(V)); v1 = Math.max(v1, d.dot(V));
+    }));
+    const m = 0.03;
+    const onFaceBox = (q) => {
+      d.subVectors(q, P0);
+      const h = d.dot(N), uu = d.dot(U), vv = d.dot(V);
+      return h > 0.0005 && h < 0.2 && uu > u0 + m && uu < u1 - m && vv > v0 + m && vv < v1 - m;
+    };
+    const keep = [];
+    let dropped = 0;
+    for (let t = 0; t < tris; t++) {
+      const [i, j, k] = [index[t * 3], index[t * 3 + 1], index[t * 3 + 2]];
+      a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, j); c.fromBufferAttribute(pos, k);
+      if (onFaceBox(a) && onFaceBox(b) && onFaceBox(c)) { dropped++; continue; }
+      keep.push(i, j, k);
+    }
+    if (import.meta.env.DEV)
+      console.log("[sign] face tris", face.length, "big", big.length, "areas", face.map((f) => f.area.toFixed(3)).join(","),
+        "extent", (u1 - u0).toFixed(2), (v1 - v0).toFixed(2), "dropped", dropped);
+    g.setIndex(keep);
+    return g;
+  }, [nodes]);
 
   const fire1Ref = useRef();
   const fire2Ref = useRef();
@@ -44,7 +104,7 @@ export default function Model(props) {
         position={nodes.Scene_1_Winter_1_Baked.position}
       />
       <mesh
-        geometry={nodes.Scene_1_Winter_2_Baked.geometry}
+        geometry={winter2Geometry}
         material={texture_2}
         position={nodes.Scene_1_Winter_2_Baked.position}
       />
