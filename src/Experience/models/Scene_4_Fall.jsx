@@ -5,16 +5,17 @@ Files: raw_assets\Scene_4_Fall.glb [2.05MB] > C:\Users\andre\My Stuff\VS Code Pr
 */
 
 import { useKTX2Texture } from "../utils/ktxLoader";
+import { modelUrl } from "../utils/modelUrl";
 import React from "react";
 import { useGLTF } from "@react-three/drei";
 import { AnimateMesh } from "../components/AnimateMesh";
 
 export default function Model(props) {
-  const { nodes, materials } = useGLTF("/models/Scene_4_Fall-transformed.glb");
+  const { nodes, materials } = useGLTF(modelUrl("Scene_4_Fall-transformed.glb"));
 
-  const texture_1 = useKTX2Texture("/textures/Scene_4_Fall_1.webp");
-  const texture_2 = useKTX2Texture("/textures/Scene_4_Fall_2.webp");
-  const texture_3 = useKTX2Texture("/textures/Scene_4_Fall_3.webp");
+  const texture_1 = useKTX2Texture("./textures/Scene_4_Fall_1.webp");
+  const texture_2 = useKTX2Texture("./textures/Scene_4_Fall_2.webp");
+  const texture_3 = useKTX2Texture("./textures/Scene_4_Fall_3.webp");
 
   return (
     <group {...props} dispose={null}>
@@ -152,4 +153,4 @@ export default function Model(props) {
   );
 }
 
-useGLTF.preload("/models/Scene_4_Fall-transformed.glb");
+useGLTF.preload(modelUrl("Scene_4_Fall-transformed.glb"));

@@ -5,6 +5,7 @@ Files: raw_assets\Scene_3_Summer.glb [4.09MB] > C:\Users\andre\My Stuff\VS Code 
 */
 
 import { useKTX2Texture } from "../utils/ktxLoader";
+import { modelUrl } from "../utils/modelUrl";
 import React, { useEffect, useMemo, useRef } from "react";
 import { useCurveProgressStore } from "../../store/useCurveProgressStore";
 import { useGLTF } from "@react-three/drei";
@@ -14,13 +15,13 @@ import { isPaper, labelBox, stripDarkLetters } from "../utils/stripLetters";
 
 export default function Model(props) {
   const { nodes, materials } = useGLTF(
-    "/models/Scene_3_Summer-transformed.glb",
+    modelUrl("Scene_3_Summer-transformed.glb"),
   );
 
-  const texture_1 = useKTX2Texture("/textures/Scene_3_Summer_1.webp");
-  const texture_2 = useKTX2Texture("/textures/Scene_3_Summer_2.webp");
-  const texture_3 = useKTX2Texture("/textures/Scene_3_Summer_3.webp");
-  const texture_4 = useKTX2Texture("/textures/Scene_3_Summer_4.webp");
+  const texture_1 = useKTX2Texture("./textures/Scene_3_Summer_1.webp");
+  const texture_2 = useKTX2Texture("./textures/Scene_3_Summer_2.webp");
+  const texture_3 = useKTX2Texture("./textures/Scene_3_Summer_3.webp");
+  const texture_4 = useKTX2Texture("./textures/Scene_3_Summer_4.webp");
 
   // The old city labels ("Shanghai, China", "Austin, Texas"...) are 3D letters coloured from dark
   // swatches. The new labels are printed on the wall and photo mounts, so drop those letters.
@@ -372,4 +373,4 @@ export default function Model(props) {
   );
 }
 
-useGLTF.preload("/models/Scene_3_Summer-transformed.glb");
+useGLTF.preload(modelUrl("Scene_3_Summer-transformed.glb"));

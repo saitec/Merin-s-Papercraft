@@ -5,16 +5,17 @@ Files: raw_assets\moveee.glb [1.09MB] > C:\Users\andre\My Stuff\VS Code Projects
 */
 
 import { useTexture } from "../utils/ktxLoader";
+import { modelUrl } from "../utils/modelUrl";
 import React from 'react'
 import { useGLTF } from '@react-three/drei'
 
 export default function Model(props) {
-  const { nodes, materials } = useGLTF('/models/moveee-transformed.glb')
+  const { nodes, materials } = useGLTF(modelUrl("moveee-transformed.glb"))
 
-  const texture_1 = useTexture("/textures/moveee_1.webp");
-  const texture_2 = useTexture("/textures/moveee_2.webp");
-  const texture_3 = useTexture("/textures/moveee_3.webp");
-  const texture_4 = useTexture("/textures/moveee_4.webp");
+  const texture_1 = useTexture("./textures/moveee_1.webp");
+  const texture_2 = useTexture("./textures/moveee_2.webp");
+  const texture_3 = useTexture("./textures/moveee_3.webp");
+  const texture_4 = useTexture("./textures/moveee_4.webp");
 
   return (
     <group {...props} dispose={null}>
@@ -52,4 +53,4 @@ export default function Model(props) {
   )
 }
 
-useGLTF.preload('/models/moveee-transformed.glb')
+useGLTF.preload(modelUrl("moveee-transformed.glb"))

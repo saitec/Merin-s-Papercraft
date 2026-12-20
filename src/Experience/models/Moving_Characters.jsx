@@ -5,6 +5,7 @@ Files: raw_assets\Moving_Characters.glb [1.03MB] > C:\Users\andre\My Stuff\VS Co
 */
 
 import { useKTX2Texture } from "../utils/ktxLoader";
+import { modelUrl } from "../utils/modelUrl";
 import React, { useEffect, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useCurveProgressStore } from "../../store/useCurveProgressStore";
@@ -32,10 +33,10 @@ const progressMoveRanges = {
 
 export default function Model(props) {
   const { nodes, materials } = useGLTF(
-    "/models/Moving_Characters-transformed.glb",
+    modelUrl("Moving_Characters-transformed.glb"),
   );
 
-  const texture_1 = useKTX2Texture("/textures/Moving_Characters_1.webp", {
+  const texture_1 = useKTX2Texture("./textures/Moving_Characters_1.webp", {
     side: "double",
   });
 
@@ -696,4 +697,4 @@ export default function Model(props) {
   );
 }
 
-useGLTF.preload("/models/Moving_Characters-transformed.glb");
+useGLTF.preload(modelUrl("Moving_Characters-transformed.glb"));

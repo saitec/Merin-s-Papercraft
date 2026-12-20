@@ -5,6 +5,7 @@ Files: raw_assets\Spring.glb [1.47MB] > C:\Users\andre\My Stuff\VS Code Projects
 */
 
 import { useKTX2Texture } from "../utils/ktxLoader";
+import { modelUrl } from "../utils/modelUrl";
 import React, { useEffect, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import { AnimateMesh } from "../components/AnimateMesh";
@@ -15,19 +16,19 @@ import gsap from "gsap";
 
 export default function Model(props) {
   const { nodes, materials } = useGLTF(
-    "/models/Scene_2_Spring-transformed.glb",
+    modelUrl("Scene_2_Spring-transformed.glb"),
   );
 
-  const texture_1 = useKTX2Texture("/textures/Scene_2_Spring_1.webp", {
+  const texture_1 = useKTX2Texture("./textures/Scene_2_Spring_1.webp", {
     side: "double",
   });
-  const texture_2 = useKTX2Texture("/textures/Scene_2_Spring_2.webp", {
+  const texture_2 = useKTX2Texture("./textures/Scene_2_Spring_2.webp", {
     side: "double",
   });
-  const texture_3 = useKTX2Texture("/textures/Scene_2_Spring_3.webp", {
+  const texture_3 = useKTX2Texture("./textures/Scene_2_Spring_3.webp", {
     side: "double",
   });
-  const texture_4 = useKTX2Texture("/textures/Scene_2_Spring_4.webp", {
+  const texture_4 = useKTX2Texture("./textures/Scene_2_Spring_4.webp", {
     side: "double",
   });
 
@@ -376,4 +377,4 @@ export default function Model(props) {
   );
 }
 
-useGLTF.preload("/models/Scene_2_Spring-transformed.glb");
+useGLTF.preload(modelUrl("Scene_2_Spring-transformed.glb"));

@@ -5,6 +5,7 @@ Files: raw_assets\Scene_1_Winter.glb [2.79MB] > C:\Users\andre\My Stuff\VS Code 
 */
 
 import { useKTX2Texture } from "../utils/ktxLoader";
+import { modelUrl } from "../utils/modelUrl";
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
@@ -13,13 +14,13 @@ import { useFrame } from "@react-three/fiber";
 
 export default function Model(props) {
   const { nodes, materials } = useGLTF(
-    "/models/Scene_1_Winter-transformed.glb",
+    modelUrl("Scene_1_Winter-transformed.glb"),
   );
 
-  const texture_1 = useKTX2Texture("/textures/Scene_1_Winter_1.webp", false);
-  const texture_2 = useKTX2Texture("/textures/Scene_1_Winter_2.webp", false);
-  const texture_3 = useKTX2Texture("/textures/Scene_1_Winter_3.webp", false);
-  const texture_4 = useKTX2Texture("/textures/Scene_1_Winter_4.webp", false);
+  const texture_1 = useKTX2Texture("./textures/Scene_1_Winter_1.webp", false);
+  const texture_2 = useKTX2Texture("./textures/Scene_1_Winter_2.webp", false);
+  const texture_3 = useKTX2Texture("./textures/Scene_1_Winter_3.webp", false);
+  const texture_4 = useKTX2Texture("./textures/Scene_1_Winter_4.webp", false);
 
   // The hanging title sign's white 3D letters spelled the original owner's name. They are baked into
   // the Winter_2 mesh, so drop those triangles; the sign texture now prints "Merin's Papercraft World".
@@ -278,4 +279,4 @@ export default function Model(props) {
   );
 }
 
-useGLTF.preload("/models/Scene_1_Winter-transformed.glb");
+useGLTF.preload(modelUrl("Scene_1_Winter-transformed.glb"));
