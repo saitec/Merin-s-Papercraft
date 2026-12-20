@@ -1,0 +1,363 @@
+/* The Merin Times: newsprint clippings that hinge up off the page as you walk the room.
+   Paper rules: matte, torn edges, tape, a soft warm shadow; things rotate about a crease,
+   with one overshoot. Nothing fades or scales in. */
+
+:root {
+  --news-paper: #efe7d6;
+  --news-paper-2: #e6dcc6;
+  --news-ink: #2b2420;
+  --news-ink-soft: #5b4f45;
+  --news-rule: #3a302a;
+  --news-mark: #ffd447;
+  --news-shadow: rgba(58, 34, 18, 0.38);
+  --news-head: "Playfair Display", Georgia, "Times New Roman", serif;
+  --news-body: "Lora", Georgia, serif;
+  --news-black: "UnifrakturMaguntia", "Old English Text MT", Georgia, serif;
+}
+
+.news-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* ---------- AI Wire ticker ---------- */
+.wire {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  height: 30px;
+  display: flex;
+  align-items: stretch;
+  background: var(--news-paper);
+  color: var(--news-ink);
+  font-family: var(--news-body);
+  font-size: 13px;
+  box-shadow: 0 6px 10px -4px var(--news-shadow);
+  transform-origin: 50% 0;
+  transform: perspective(600px) rotateX(95deg);
+  transition: transform 0.3s ease-in;
+  backface-visibility: hidden;
+}
+.is-live .wire {
+  transform: perspective(600px) rotateX(0deg);
+  transition: transform 0.8s cubic-bezier(0.3, 1.6, 0.45, 1) 0.6s;
+}
+.wire-label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--news-ink);
+  color: var(--news-paper);
+  font-family: var(--news-head);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.wire-track {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+.wire-run {
+  display: flex;
+  white-space: nowrap;
+  animation: wire-roll 90s linear infinite;
+}
+.wire-item {
+  padding: 0 14px;
+}
+.wire-item::after {
+  content: "\25C6";
+  margin-left: 28px;
+  font-size: 9px;
+  vertical-align: 2px;
+  color: var(--news-ink-soft);
+}
+@keyframes wire-roll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- Masthead ---------- */
+.masthead {
+  position: absolute;
+  top: 58px;
+  left: 40px;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(40, 30, 25, 0.35);
+  transform-origin: 0 0;
+  transform: perspective(600px) rotateX(95deg);
+  transition: transform 0.3s ease-in;
+  backface-visibility: hidden;
+}
+.is-live .masthead {
+  transform: perspective(600px) rotateX(0deg);
+  transition: transform 0.8s cubic-bezier(0.3, 1.6, 0.45, 1) 0.45s;
+}
+.masthead-name {
+  font-family: var(--news-black);
+  font-size: 40px;
+  line-height: 1;
+}
+.masthead-line {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 2px solid rgba(255, 255, 255, 0.85);
+  font-family: var(--news-body);
+  font-style: italic;
+  font-size: 12px;
+}
+
+/* ---------- Clippings ---------- */
+.clip {
+  position: absolute;
+  width: 272px;
+  cursor: pointer;
+  filter: drop-shadow(0 12px 10px var(--news-shadow)) drop-shadow(0 2px 2px rgba(58, 34, 18, 0.25));
+  transform-origin: 50% 100%;
+  transform: perspective(1000px) rotateX(-96deg) rotate(var(--tilt));
+  transition: transform 0.32s cubic-bezier(0.55, 0, 0.9, 0.4);
+  backface-visibility: hidden;
+}
+.clip.is-up {
+  pointer-events: auto;
+  transform: perspective(1000px) rotateX(0deg) rotate(var(--tilt));
+  transition: transform 0.85s cubic-bezier(0.28, 1.75, 0.45, 1) var(--d);
+}
+.clip--L {
+  --tilt: -2.2deg;
+  --d: 0.34s;
+  top: 142px;
+  left: 40px;
+}
+.clip--R {
+  --tilt: 1.8deg;
+  --d: 0.46s;
+  right: 40px;
+  bottom: 96px;
+}
+.clip:hover {
+  --tilt: 0deg;
+}
+
+.clip-paper {
+  position: relative;
+  padding: 16px 16px 12px;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .27  0 0 0 0 .2  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    linear-gradient(170deg, var(--news-paper) 0%, var(--news-paper-2) 100%);
+  color: var(--news-ink);
+}
+.clip-tape {
+  position: absolute;
+  z-index: 2;
+  top: -9px;
+  left: 50%;
+  width: 78px;
+  height: 22px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(236, 226, 196, 0.78);
+  box-shadow: 0 1px 2px rgba(58, 34, 18, 0.18);
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
+}
+
+.clip-headline {
+  margin: 4px 0 10px;
+  font-family: var(--news-head);
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+.clip-figure {
+  position: relative;
+  margin: 0 0 10px;
+  border-top: 2px solid var(--news-rule);
+  border-bottom: 1px solid var(--news-rule);
+  padding: 4px 0;
+}
+.clip-figure img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  filter: saturate(0.86) contrast(1.04) sepia(0.12);
+}
+/* newsprint halftone over the photo */
+.clip-figure::after {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
+  background-image: radial-gradient(rgba(40, 30, 20, 0.55) 0.7px, transparent 1.1px);
+  background-size: 3px 3px;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.clip-dek {
+  margin: 0 0 8px;
+  font-family: var(--news-body);
+  font-size: 13px;
+  line-height: 1.42;
+}
+.clip-dek mark,
+.reader mark {
+  color: inherit;
+  background: linear-gradient(100deg, transparent 0.2em, var(--news-mark) 0.3em, var(--news-mark) calc(100% - 0.2em), transparent calc(100% - 0.1em));
+  background-size: 100% 62%;
+  background-position: 0 85%;
+  background-repeat: no-repeat;
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.clip-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-family: var(--news-body);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.clip-list li {
+  padding: 6px 0;
+  border-top: 1px solid rgba(58, 48, 42, 0.35);
+}
+.clip-list li:first-child {
+  border-top: 2px solid var(--news-rule);
+}
+.clip--text .clip-headline {
+  font-size: 25px;
+}
+.clip-folio {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid rgba(58, 48, 42, 0.5);
+  font-family: var(--news-body);
+  font-style: italic;
+  font-size: 10.5px;
+  color: var(--news-ink-soft);
+}
+.clip-more {
+  margin-top: 8px;
+  font-family: var(--news-head);
+  font-weight: 700;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Reader: a clipping pulled up close ---------- */
+.reader {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(30, 20, 14, 0);
+  transition: background 0.3s ease;
+  pointer-events: none;
+}
+.reader.is-open {
+  pointer-events: auto;
+  background: rgba(30, 20, 14, 0.42);
+}
+.reader-page {
+  position: relative;
+  width: min(520px, 92vw);
+  max-height: calc(100vh - 60px);
+  filter: drop-shadow(0 22px 18px rgba(40, 22, 10, 0.45));
+  transform-origin: 50% 100%;
+  animation: reader-up 0.85s cubic-bezier(0.28, 1.6, 0.45, 1) both;
+}
+.reader-page .clip-paper {
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  padding: 26px 28px 18px;
+}
+.reader-page .clip-headline {
+  font-size: 34px;
+  margin-right: 70px;
+}
+.reader-page .clip-dek {
+  font-size: 16px;
+}
+.clip-body {
+  margin: 0 0 12px;
+  font-family: var(--news-body);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--news-ink);
+}
+.clip-body::first-letter {
+  float: left;
+  font-family: var(--news-head);
+  font-weight: 900;
+  font-size: 44px;
+  line-height: 0.9;
+  padding: 3px 6px 0 0;
+}
+.clip-cta {
+  display: inline-block;
+  margin: 2px 0 14px;
+  padding: 9px 14px;
+  background: var(--news-ink);
+  color: var(--news-paper);
+  font-family: var(--news-head);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+}
+.reader-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  border: 1px solid var(--news-rule);
+  background: transparent;
+  color: var(--news-ink);
+  font-family: var(--news-body);
+  font-style: italic;
+  font-size: 12px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+@keyframes reader-up {
+  0% { transform: perspective(1200px) rotateX(-90deg); }
+  100% { transform: perspective(1200px) rotateX(0deg); }
+}
+
+/* ---------- Small screens: two short clippings side by side above the slider ---------- */
+@media (max-width: 764px) {
+  .wire { top: 8px; left: 8px; right: 8px; height: 26px; font-size: 12px; }
+  .masthead { top: 46px; left: 20px; }
+  .masthead-name { font-size: 28px; }
+  .masthead-line { font-size: 10px; max-width: 220px; }
+  .clip { width: calc(50vw - 26px); }
+  .clip--L { top: auto; bottom: 92px; left: 14px; }
+  .clip--R { right: 14px; bottom: 92px; }
+  .clip-paper { padding: 12px 10px 8px; }
+  .clip-headline, .clip--text .clip-headline { font-size: 15px; }
+  .clip .clip-dek, .clip .clip-list li:nth-child(n + 4) { display: none; }
+  .clip .clip-list { font-size: 11.5px; }
+  .clip-folio span:first-child { display: none; }
+  .clip-more { font-size: 11px; }
+  .reader-page .clip-headline { font-size: 26px; }
+}
+@media (max-height: 760px) and (min-width: 765px) {
+  .clip { width: 236px; }
+  .clip-headline { font-size: 18px; }
+  .clip-dek { font-size: 12px; }
+  .clip--L { top: 128px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clip, .clip.is-up, .wire, .masthead { transition-duration: 0.01s !important; }
+  .wire-run { animation: none; }
+}
