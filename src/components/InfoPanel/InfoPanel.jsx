@@ -12,10 +12,10 @@ const progressMoveRanges = {
 };
 
 const seasonImages = {
-  winter: "/images/blue.webp",
-  spring: "/images/green.webp",
-  summer: "/images/orange.webp",
-  fall: "/images/red.webp",
+  winter: "./images/blue.webp",
+  spring: "./images/green.webp",
+  summer: "./images/orange.webp",
+  fall: "./images/red.webp",
 };
 
 const getSeason = (scrollProgress) => {
