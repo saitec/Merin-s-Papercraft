@@ -1,3 +1,18 @@
+# 📰 The Merin Times: Merin Mandanna's Papercraft World ✂️
+
+A portfolio for **Merin Mandanna** (AI Partnerships at Meta; ex-PUMA, LOOP, EY), forked from Andrew Woan's open-source papercraft world (MIT, credits below).
+
+What changed in this fork:
+
+- **Repainted walls.** The textures now tell Merin's story: an about-me wall (spring), four job cards that spring up from the sand when you reach the summer wall (Meta AI Partnerships, Meta Client Partner, PUMA India, LOOP Salzburg), city photos for Bengaluru, Salzburg, Mumbai and Laos, a "Launches I'm proud of" card, and a contact wall (fall). The old 3D lettering is stripped at load time (`src/Experience/utils/stripLetters.js`).
+- **The Merin Times.** A newspaper layer (`src/components/NewsLayer`): torn newsprint clippings that hinge up per chapter as you scroll, a highlighter on the key facts, a full-story reader, an AI Wire ticker of Meta AI launches, and an Info panel set as a broadsheet with the full career.
+- **Illustrations** in `public/news` were made with Nano Banana 3 on Sloosh.
+- Copy lives in `src/content/merin.js`.
+
+Run it: `npm install && npm run dev`.
+
+---
+
 # 📄 Aimee Xu's Papercraft Portfolio World ✂️
 
 **[Live site](https://aimees-papercraft-world.com/)** | **[Article - Coming Soon]()** | **[Tutorial](https://youtu.be/AD01pTr3gvw)**
