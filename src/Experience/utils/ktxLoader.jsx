@@ -18,7 +18,7 @@ export const useKTX2Texture = (textureUrl, options = {}) => {
 
   const texture = useLoader(LoaderClass, textureUrl, (loader) => {
     if (isKtx2) {
-      loader.setTranscoderPath("/basis/");
+      loader.setTranscoderPath("./basis/");
       loader.detectSupport(gl);
     }
   });
@@ -54,7 +54,7 @@ useKTX2Texture.preload = (url) => {
 
   useLoader.preload(LoaderClass, url, (loader) => {
     if (isKtx2) {
-      loader.setTranscoderPath("/basis/");
+      loader.setTranscoderPath("./basis/");
     }
   });
 };
