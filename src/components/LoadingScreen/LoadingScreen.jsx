@@ -87,7 +87,7 @@ const LoadingScreen = () => {
                 style={{
                   left: `${maxProgress}%`,
                   transform: "translate(-65px, -50%)",
-                  backgroundImage: `url("/images/${isHovered ? "head_smile" : "head"}.webp")`,
+                  backgroundImage: `url("./images/${isHovered ? "head_smile" : "head"}.webp")`,
                 }}
               />
             </div>
@@ -96,7 +96,7 @@ const LoadingScreen = () => {
             {/* Lol don't do this this is cringe */}
             <div
               style={{
-                backgroundImage: 'url("/images/head_smile.webp")',
+                backgroundImage: 'url("./images/head_smile.webp")',
                 width: 0,
                 height: 0,
                 visibility: "hidden",
@@ -106,7 +106,7 @@ const LoadingScreen = () => {
 
             <div
               style={{
-                backgroundImage: 'url("/images/head.webp")',
+                backgroundImage: 'url("./images/head.webp")',
                 width: 0,
                 height: 0,
                 visibility: "hidden",
@@ -115,7 +115,7 @@ const LoadingScreen = () => {
             />
             <div
               style={{
-                backgroundImage: 'url("/images/red.webp")',
+                backgroundImage: 'url("./images/red.webp")',
                 width: 0,
                 height: 0,
                 visibility: "hidden",
@@ -124,7 +124,7 @@ const LoadingScreen = () => {
             />
             <div
               style={{
-                backgroundImage: 'url("/images/blue.webp")',
+                backgroundImage: 'url("./images/blue.webp")',
                 width: 0,
                 height: 0,
                 visibility: "hidden",
@@ -133,7 +133,7 @@ const LoadingScreen = () => {
             />
             <div
               style={{
-                backgroundImage: 'url("/images/green.webp")',
+                backgroundImage: 'url("./images/green.webp")',
                 width: 0,
                 height: 0,
                 visibility: "hidden",
@@ -142,7 +142,7 @@ const LoadingScreen = () => {
             />
             <div
               style={{
-                backgroundImage: 'url("/images/orange.webp")',
+                backgroundImage: 'url("./images/orange.webp")',
                 width: 0,
                 height: 0,
                 visibility: "hidden",
