@@ -1,98 +1,343 @@
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
 import { useFrame, useThree } from "@react-three/fiber";
-import React, { useEffect, useMemo, useRef } from "react";
-import { useCurveProgressStore } from "../../store/useCurveProgressStore";
+import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { PerspectiveCamera } from "@react-three/drei";
-import { useCameraStore } from "../../store/useCameraStore";
+import { useCurveProgressStore } from "../../store/useCurveProgressStore";
 import { useResponsiveStore } from "../../store/useResponsiveStore";
 import { useExperienceStore } from "../../store/useExperienceStore";
+import { useTourStore } from "../../store/useTourStore";
+import { STOPS } from "../../content/tour";
+import { layoutFor } from "../utils/layout";
+
+// The virtual camera. It parks in front of one wall piece per section and fits that piece into
+// the free part of the screen (the "stage", see utils/layout.js) for any window size. Between
+// sections it glides along the original camera loop, pulling back a little mid-move, so it never
+// cuts through a wall and the seasons and characters keep moving with it.
+
+const FOV = 50;
+const UP = new THREE.Vector3(0, 1, 0);
+const wrap = (p) => ((p % 1) + 1) % 1;
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+const curvePose = (curves, p, pos, look) => {
+  curves.cameraPathCurve.getPointAt(wrap(p), pos);
+  curves.cameraLookAtCurve.getPointAt(wrap(p), look);
+};
+
+// Where the camera should sit to read `stop` on a W x H screen.
+export const stopPose = (curves, stop, W, H) => {
+  const pos = new THREE.Vector3();
+  const look = new THREE.Vector3();
+  if (!stop.focus) {
+    curvePose(curves, stop.p, pos, look);
+    return { pos, look, ox: 0, oy: 0 };
+  }
+  const { c, w, h, pitch = 3 } = stop.focus;
+  const { stage } = layoutFor(W, H);
+  const sw = stage.x1 - stage.x0;
+  const sh = stage.y1 - stage.y0;
+  const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  const fill = 0.86;
+  let d = Math.max((h * H) / (2 * tanH * sh * fill), (w * H) / (2 * tanH * sw * fill));
+  d = THREE.MathUtils.clamp(d, 1.2, 22);
+  look.set(c[0], c[1], c[2]);
+  // the room is round around the origin: face the piece square-on from the room's middle
+  const n = new THREE.Vector3(-c[0], 0, -c[2]).normalize();
+  const a = THREE.MathUtils.degToRad(pitch);
+  pos.copy(look).addScaledVector(n, d * Math.cos(a)).addScaledVector(UP, d * Math.sin(a));
+  return {
+    pos,
+    look,
+    ox: W / 2 - (stage.x0 + stage.x1) / 2,
+    oy: H / 2 - (stage.y0 + stage.y1) / 2,
+  };
+};
 
 const CustomCamera = () => {
-  const { camera, pointer } = useThree();
+  const { pointer, scene, size } = useThree();
   const curves = useCurveProgressStore((state) => state.curves);
   const isInfoPanelOpen = useExperienceStore((state) => state.isInfoPanelOpen);
-  const targetPosition = useRef(new THREE.Vector3(0, 0, 0));
-  const currentLookAt = useRef(new THREE.Vector3(0, 0, 0));
-  const targetLookAt = useRef(new THREE.Vector3(0, 0, 0));
-
-  const currentPointer = useRef(new THREE.Vector2(0, 0));
-
-  const isInitialLerping = useRef(true);
 
   const cameraGroupRef = useRef();
   const cameraRef = useRef();
+  const currentPointer = useRef(new THREE.Vector2(0, 0));
 
-  const zoom = useCameraStore((state) => state.zoom);
+  // what is on screen right now, and the glide in progress
+  const now = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), ox: 0, oy: 0, p: 0 });
+  const glide = useRef(null);
+  const ready = useRef(false);
+  // free roam: where on the loop you are, where you look, how far you've zoomed (targets + eased values)
+  const free = useRef({ on: false, p: 0, pT: 0, yaw: 0, yawT: 0, pitch: 0, pitchT: 0, zoom: 1, zoomT: 1, last: 0 });
 
-  useEffect(() => {
-    if (cameraRef.current) {
-      cameraRef.current.updateProjectionMatrix();
-    }
-  }, [zoom]);
+  const tmp = useRef({
+    cA: new THREE.Vector3(),
+    lA: new THREE.Vector3(),
+    cB: new THREE.Vector3(),
+    lB: new THREE.Vector3(),
+    c: new THREE.Vector3(),
+    l: new THREE.Vector3(),
+    offP: new THREE.Vector3(),
+    offL: new THREE.Vector3(),
+    o2: new THREE.Vector3(),
+    d: new THREE.Vector3(),
+    right: new THREE.Vector3(),
+  });
 
-  useFrame(() => {
-    if (isInfoPanelOpen) return;
-    const scrollProgressPosition =
-      useCurveProgressStore.getState().scrollProgress;
-    // const offsetScrollCameraPosition = (scrollProgressPosition + 0.5) % 1;
-
-    curves.cameraPathCurve.getPointAt(
-      scrollProgressPosition,
-      targetPosition.current,
-    );
-    curves.cameraLookAtCurve.getPointAt(
-      scrollProgressPosition,
-      targetLookAt.current,
-    );
-
-    if (isInitialLerping.current) {
-      cameraGroupRef.current.position.copy(targetPosition.current);
-      cameraGroupRef.current.lookAt(targetLookAt.current);
-      currentLookAt.current.copy(targetLookAt.current);
-
-      cameraRef.current.rotation.set(0, Math.PI, 0);
-
-      isInitialLerping.current = false;
-
+  const startGlide = (index, instant = false) => {
+    const stop = STOPS[index];
+    const to = stopPose(curves, stop, window.innerWidth, window.innerHeight);
+    const n = now.current;
+    if (instant || !ready.current) {
+      n.pos.copy(to.pos);
+      n.look.copy(to.look);
+      n.ox = to.ox;
+      n.oy = to.oy;
+      n.p = stop.p;
+      glide.current = null;
+      ready.current = true;
+      useCurveProgressStore.getState().setScrollProgress(wrap(stop.p));
+      useTourStore.getState().setArrived(true);
       return;
     }
+    // shortest way round the loop
+    let dp = wrap(stop.p) - wrap(n.p);
+    if (dp > 0.5) dp -= 1;
+    if (dp < -0.5) dp += 1;
+    const travel = n.pos.distanceTo(to.pos);
+    glide.current = {
+      from: { pos: n.pos.clone(), look: n.look.clone(), ox: n.ox, oy: n.oy, p: n.p },
+      to: { ...to, p: n.p + dp },
+      t0: performance.now(),
+      dur: 1000 * THREE.MathUtils.clamp(0.95 + travel * 0.05 + Math.abs(dp) * 1.6, 1.0, 2.2),
+      pull: THREE.MathUtils.clamp(0.18 + Math.abs(dp) * 2.2 + travel * 0.012, 0.18, 0.6),
+    };
+  };
 
-    cameraGroupRef.current.position.lerp(targetPosition.current, 0.1);
-    currentLookAt.current.lerp(targetLookAt.current, 0.1);
+  // follow the tour
+  useEffect(() => {
+    startGlide(useTourStore.getState().index, true);
+    return useTourStore.subscribe((st, prev) => {
+      const f = free.current;
+      if (st.free && !prev.free) {
+        glide.current = null;
+        Object.assign(f, { on: true, p: now.current.p, pT: now.current.p, yaw: 0, yawT: 0, pitch: 0, pitchT: 0, zoomT: 1, last: performance.now() });
+        return;
+      }
+      if (!st.free && prev.free) f.on = false;
+      if (st.index !== prev.index || (prev.free && !st.free)) startGlide(st.index);
+    });
+  }, [curves]);
 
-    cameraGroupRef.current.lookAt(currentLookAt.current);
+  // refit when the window changes shape
+  useEffect(() => {
+    if (!ready.current) return;
+    const g = glide.current;
+    const stop = STOPS[useTourStore.getState().index];
+    if (g) {
+      const to = stopPose(curves, stop, size.width, size.height);
+      g.to = { ...to, p: g.to.p };
+    } else {
+      startGlide(useTourStore.getState().index, true);
+    }
+  }, [size.width, size.height]);
 
+  // free-roam input: scroll circles the room, drag looks around, pinch / ctrl+scroll zooms.
+  // On touch screens a sideways drag circles the room and an up-down drag tilts.
+  useEffect(() => {
+    const f = free.current;
+    const active = () => {
+      const ex = useExperienceStore.getState();
+      return f.on && ex.isExperienceReady && !ex.isInfoPanelOpen && !useTourStore.getState().readerOpen;
+    };
+    const ui = (e) => e.target.closest?.(".tour-nav, .free-hint, .info-panel, #info-button, button, a, .reader");
+    const touched = () => (f.last = performance.now());
+    const zoomBy = (k) => (f.zoomT = THREE.MathUtils.clamp(f.zoomT * k, 0.7, 3.2));
+    const pitchBy = (v) => (f.pitchT = THREE.MathUtils.clamp(f.pitchT + v, -0.55, 0.5));
+
+    const onWheel = (e) => {
+      if (!active() || ui(e)) return;
+      e.preventDefault();
+      touched();
+      const d = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+      if (e.ctrlKey || e.metaKey) zoomBy(Math.exp(-THREE.MathUtils.clamp(d, -25, 25) * 0.01));
+      else f.pT += (d + (e.deltaMode === 1 ? e.deltaX * 30 : e.deltaX)) * 0.00016;
+    };
+    const ptrs = new Map();
+    let pinch = 0;
+    const onDown = (e) => {
+      if (!active() || ui(e)) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      if (ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()];
+        pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+      document.documentElement.dataset.dragging = "1";
+      touched();
+    };
+    const onMove = (e) => {
+      const prev = ptrs.get(e.pointerId);
+      if (!prev || !active()) return;
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      prev.x = e.clientX;
+      prev.y = e.clientY;
+      touched();
+      if (ptrs.size >= 2) {
+        const [a, b] = [...ptrs.values()];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch > 0) zoomBy(dist / pinch);
+        pinch = dist;
+        return;
+      }
+      if (prev.type === "touch") {
+        f.pT -= dx * 0.0006;
+        pitchBy(dy * 0.003);
+      } else {
+        f.yawT += dx * 0.004;
+        pitchBy(dy * 0.0035);
+      }
+    };
+    const onUp = (e) => {
+      ptrs.delete(e.pointerId);
+      if (ptrs.size < 2) pinch = 0;
+      if (!ptrs.size) delete document.documentElement.dataset.dragging;
+    };
+    const onKey = (e) => {
+      if (!active()) return;
+      const k = e.key;
+      const map = { ArrowRight: [0.035, 0], ArrowDown: [0.035, 0], " ": [0.035, 0], PageDown: [0.07, 0], ArrowLeft: [-0.035, 0], ArrowUp: [-0.035, 0], PageUp: [-0.07, 0] };
+      if (map[k]) {
+        e.preventDefault();
+        f.pT += map[k][0];
+        touched();
+      } else if (k === "+" || k === "=") {
+        zoomBy(1.2);
+        touched();
+      } else if (k === "-" || k === "_") {
+        zoomBy(1 / 1.2);
+        touched();
+      } else if (k === "Home" || k === "Escape") {
+        useTourStore.getState().go(0);
+      }
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  // dev-only probe for picking wall points from headless captures
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const ray = new THREE.Raycaster();
+    window.__probe = {
+      pick(nx, ny) {
+        ray.setFromCamera({ x: nx * 2 - 1, y: -(ny * 2 - 1) }, cameraRef.current);
+        const hit = ray.intersectObjects(scene.children, true)[0];
+        return hit ? { p: hit.point.toArray().map((v) => +v.toFixed(3)), name: hit.object.name } : null;
+      },
+      go: (i) => useTourStore.getState().go(i),
+      project(x, y, z) {
+        const c = cameraRef.current;
+        c.updateMatrixWorld();
+        const v = new THREE.Vector3(x, y, z).project(c);
+        return { x: (v.x + 1) / 2 * size.width, y: (1 - v.y) / 2 * size.height, view: c.view && { ...c.view }, aspect: c.aspect, pos: c.getWorldPosition(new THREE.Vector3()).toArray() };
+      },
+      state: () => ({ ...useTourStore.getState(), glide: !!glide.current, freeCam: { ...free.current } }),
+    };
+  }, [scene, size]);
+
+  useFrame((_, delta) => {
+    if (isInfoPanelOpen || !ready.current) return;
+    const n = now.current;
+    const g = glide.current;
+    const T = tmp.current;
+    const f = free.current;
+    const cam = cameraRef.current;
+
+    if (f.on) {
+      // drift on round the room by itself once you let go for a few seconds
+      const t = performance.now();
+      if (t - f.last > 3500) f.pT += Math.min(0.05, delta) * 0.012;
+      f.p += (f.pT - f.p) * 0.06;
+      f.yaw += (f.yawT - f.yaw) * 0.12;
+      f.pitch += (f.pitchT - f.pitch) * 0.12;
+      f.zoom += (f.zoomT - f.zoom) * 0.1;
+      curvePose(curves, f.p, T.c, T.l);
+      T.d.subVectors(T.l, T.c).applyAxisAngle(UP, f.yaw);
+      T.right.crossVectors(T.d, UP).normalize();
+      T.d.applyAxisAngle(T.right, f.pitch);
+      T.l.copy(T.c).add(T.d);
+      n.pos.lerp(T.c, 0.06);
+      n.look.lerp(T.l, 0.08);
+      n.ox += (0 - n.ox) * 0.08;
+      n.oy += (0 - n.oy) * 0.08;
+      n.p = f.p;
+      useCurveProgressStore.getState().setScrollProgress(wrap(f.p));
+    }
+
+    // free roam zooms with the lens; the tour always frames with the 50 degree lens
+    const fov = f.on ? FOV / f.zoom : FOV;
+    if (Math.abs(cam.fov - fov) > 0.01) {
+      cam.fov += (fov - cam.fov) * 0.15;
+      cam.updateProjectionMatrix();
+    }
+
+    if (g && !f.on) {
+      const raw = Math.min(1, (performance.now() - g.t0) / g.dur);
+      const e = ease(raw);
+      const p = g.from.p + (g.to.p - g.from.p) * e;
+      // offsets of both ends from the camera loop, blended and pulled back mid-glide
+      curvePose(curves, g.from.p, T.cA, T.lA);
+      curvePose(curves, g.to.p, T.cB, T.lB);
+      curvePose(curves, p, T.c, T.l);
+      const k = 1 - g.pull * Math.sin(Math.PI * e);
+      T.offP.subVectors(g.from.pos, T.cA).lerp(T.o2.subVectors(g.to.pos, T.cB), e).multiplyScalar(k);
+      T.offL.subVectors(g.from.look, T.lA).lerp(T.o2.subVectors(g.to.look, T.lB), e).multiplyScalar(k);
+      n.pos.copy(T.c).add(T.offP);
+      n.look.copy(T.l).add(T.offL);
+      n.ox = g.from.ox + (g.to.ox - g.from.ox) * e;
+      n.oy = g.from.oy + (g.to.oy - g.from.oy) * e;
+      n.p = p;
+      useCurveProgressStore.getState().setScrollProgress(wrap(p));
+      if (raw >= 1) {
+        n.p = wrap(g.to.p);
+        glide.current = null;
+        useTourStore.getState().setArrived(true);
+      }
+    }
+
+    cameraGroupRef.current.position.copy(n.pos);
+    cameraGroupRef.current.lookAt(n.look);
+
+    // a little hand-held drift that follows the mouse (none on touch screens)
     const isMobile = useResponsiveStore.getState().isMobile;
+    currentPointer.current.lerp(isMobile || f.on ? { x: 0, y: 0 } : pointer, 0.06);
+    cam.position.set(currentPointer.current.x * 0.06, currentPointer.current.y * 0.04, 0);
+    cam.rotation.set(-currentPointer.current.y * 0.012, Math.PI - currentPointer.current.x * 0.012, 0);
 
-    currentPointer.current.lerp(isMobile ? { x: 0, y: 0 } : pointer, 0.1);
-
-    cameraRef.current.position.set(
-      isMobile ? 0.3 : currentPointer.current.x * 0.1,
-      isMobile ? 0 : currentPointer.current.y * 0.1,
-      0,
-    );
-    cameraRef.current.rotation.set(
-      isMobile ? 0 : -currentPointer.current.y * 0.1,
-      isMobile ? +Math.PI : -currentPointer.current.x * 0.1 + Math.PI,
-      0,
-    );
-
-    const zoom = useCameraStore.getState().zoom;
-
-    if (cameraRef.current && cameraRef.current.zoom !== zoom) {
-      cameraRef.current.zoom = zoom;
-      cameraRef.current.updateProjectionMatrix();
+    const W = size.width;
+    const H = size.height;
+    const v = cam.view;
+    if (!v || !v.enabled || Math.abs(v.offsetX - n.ox) > 0.01 || Math.abs(v.offsetY - n.oy) > 0.01 || v.fullWidth !== W || v.fullHeight !== H) {
+      cam.setViewOffset(W, H, n.ox, n.oy, W, H);
     }
   });
 
   return (
-    <>
-      <group ref={cameraGroupRef}>
-        <PerspectiveCamera makeDefault fov={50} ref={cameraRef} />
-      </group>
-    </>
+    <group ref={cameraGroupRef}>
+      <PerspectiveCamera makeDefault fov={FOV} near={0.1} far={200} ref={cameraRef} />
+    </group>
   );
 };
 
