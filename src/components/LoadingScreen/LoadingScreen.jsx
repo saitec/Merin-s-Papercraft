@@ -91,7 +91,7 @@ const LoadingScreen = () => {
                 }}
               />
             </div>
-            <h1 className="title">Aimee Xu's Papercraft World</h1>
+            <h1 className="title">Merin Mandanna's Papercraft World</h1>
 
             {/* Lol don't do this this is cringe */}
             <div
@@ -151,12 +151,12 @@ const LoadingScreen = () => {
             />
 
             <a
-              href="https://github.com/andrewwoan/aimee-weis-papercraft-world"
+              href="https://github.com/andrewwoan/aimee-xus-papercraft-world"
               className="credits-link"
               target="_blank"
               rel="noopener noreferrer"
             >
-              See full list of credits here!!
+              Papercraft world by Andrew Woan, see credits!!
             </a>
 
             <div className="loading-below">
