@@ -2,7 +2,8 @@ import { useRef, useEffect } from "react";
 import "./App.css";
 import Experience from "./Experience/Experience";
 import Border from "./components/Border/Border";
-import ZoomSlider from "./components/ZoomSlider/ZoomSlider";
+import TourNav from "./components/TourNav/TourNav";
+import { applyLayoutVars } from "./Experience/utils/layout";
 import LoadingScreen from "./components/LoadingScreen/LoadingScreen";
 import InfoPanel from "./components/InfoPanel/InfoPanel";
 import InfoButton from "./components/Buttons/InfoButton/InfoButton";
@@ -44,15 +45,6 @@ function App() {
             },
             "<",
           )
-          .to(
-            ".zoom-slider-wrapper",
-            {
-              opacity: 0,
-              pointerEvents: "none",
-              duration: 0.3,
-            },
-            "<",
-          )
       : gsap
           .timeline({ paused: true })
           .to("#canvas-container", {
@@ -70,20 +62,16 @@ function App() {
               ...commonEase,
             },
             "<",
-          )
-          .to(
-            ".zoom-slider-wrapper",
-            {
-              scale: 0.6,
-              opacity: 0,
-              pointerEvents: "none",
-              duration: 0.3,
-            },
-            "<",
           );
 
     if (isInfoPanelOpen) tlRef.current.progress(1);
   }, [isMobile]);
+
+  useEffect(() => {
+    applyLayoutVars();
+    window.addEventListener("resize", applyLayoutVars);
+    return () => window.removeEventListener("resize", applyLayoutVars);
+  }, []);
 
   useEffect(() => {
     if (!tlRef.current) return;
@@ -96,7 +84,7 @@ function App() {
       <InfoPanel />
       <InfoButton />
       <NewsLayer />
-      <ZoomSlider />
+      <TourNav />
       <Border />
       <Experience />
     </>
