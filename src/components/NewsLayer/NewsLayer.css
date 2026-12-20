@@ -130,17 +130,13 @@
   transform: perspective(1000px) rotateX(0deg) rotate(var(--tilt));
   transition: transform 0.85s cubic-bezier(0.28, 1.75, 0.45, 1) var(--d);
 }
-.clip--L {
-  --tilt: -2.2deg;
-  --d: 0.34s;
-  top: 142px;
-  left: 40px;
-}
-.clip--R {
-  --tilt: 1.8deg;
-  --d: 0.46s;
-  right: 40px;
-  bottom: 96px;
+/* One clipping per section, in the right-hand column (wide screens) or under the evidence
+   card (tall screens). The boxes match utils/layout.js, which the camera frames around. */
+.clip--stop {
+  --d: 0.25s;
+  top: 124px;
+  right: 24px;
+  width: var(--col-w, 340px);
 }
 .clip:hover {
   --tilt: 0deg;
@@ -334,30 +330,162 @@
   100% { transform: perspective(1200px) rotateX(0deg); }
 }
 
-/* ---------- Small screens: two short clippings side by side above the slider ---------- */
-@media (max-width: 764px) {
-  .wire { top: 8px; left: 8px; right: 8px; height: 26px; font-size: 12px; }
-  .masthead { top: 46px; left: 20px; }
-  .masthead-name { font-size: 28px; }
-  .masthead-line { font-size: 10px; max-width: 220px; }
-  .clip { width: calc(50vw - 26px); }
-  .clip--L { top: auto; bottom: 92px; left: 14px; }
-  .clip--R { right: 14px; bottom: 92px; }
-  .clip-paper { padding: 12px 10px 8px; }
-  .clip-headline, .clip--text .clip-headline { font-size: 15px; }
-  .clip .clip-dek, .clip .clip-list li:nth-child(n + 4) { display: none; }
-  .clip .clip-list { font-size: 11.5px; }
-  .clip-folio span:first-child { display: none; }
-  .clip-more { font-size: 11px; }
-  .reader-page .clip-headline { font-size: 26px; }
+/* ---------- Evidence: a taped "real world" photo card ---------- */
+.evidence {
+  position: absolute;
+  right: 24px;
+  bottom: 88px;
+  width: min(var(--col-w, 340px), max(220px, calc((100vh - 500px) * 1.6)));
+  display: block;
+  color: var(--news-ink);
+  text-decoration: none;
+  filter: drop-shadow(0 12px 10px var(--news-shadow)) drop-shadow(0 2px 2px rgba(58, 34, 18, 0.25));
+  transform-origin: 50% 100%;
+  transform: perspective(1000px) rotateX(-96deg) rotate(1.2deg);
+  transition: transform 0.32s cubic-bezier(0.55, 0, 0.9, 0.4);
+  backface-visibility: hidden;
 }
-@media (max-height: 760px) and (min-width: 765px) {
-  .clip { width: 236px; }
-  .clip-headline { font-size: 18px; }
-  .clip-dek { font-size: 12px; }
-  .clip--L { top: 128px; }
+.evidence.is-alt {
+  transform: perspective(1000px) rotateX(-96deg) rotate(-1.4deg);
 }
+.evidence.is-up {
+  pointer-events: auto;
+  transform: perspective(1000px) rotateX(0deg) rotate(1.2deg);
+  transition: transform 0.8s cubic-bezier(0.28, 1.75, 0.45, 1);
+}
+.evidence.is-up.is-alt {
+  transform: perspective(1000px) rotateX(0deg) rotate(-1.4deg);
+}
+.evidence:hover {
+  transform: perspective(1000px) rotateX(0deg) rotate(0deg) !important;
+}
+.ev-tape {
+  position: absolute;
+  z-index: 2;
+  top: -10px;
+  left: 18%;
+  width: 70px;
+  height: 22px;
+  transform: rotate(-6deg);
+  background: rgba(236, 226, 196, 0.8);
+  box-shadow: 0 1px 2px rgba(58, 34, 18, 0.18);
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
+}
+.ev-paper {
+  display: block;
+  padding: 8px 8px 6px;
+  background: url("/images/paper-noise.webp"), #f6f1e6;
+}
+.ev-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #1d1714;
+}
+.ev-media video,
+.ev-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.ev-media img {
+  animation: ev-drift 6s ease-out both;
+}
+@keyframes ev-drift {
+  from { transform: scale(1.0); }
+  to { transform: scale(1.07); }
+}
+.ev-stamp {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 7px 3px;
+  background: #c8352b;
+  color: #fff7ea;
+  font-family: var(--news-head);
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+.ev-count {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  background: rgba(20, 14, 10, 0.6);
+  color: #f6f1e6;
+  font-family: var(--news-body);
+  font-size: 11px;
+}
+.ev-cap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  font-family: var(--news-body);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.ev-caption {
+  font-style: italic;
+}
+.ev-source {
+  flex: none;
+  font-family: var(--news-head);
+  font-weight: 700;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- Tall and small screens: stage on top, evidence, then the clipping ---------- */
+:root[data-layout="stack"] .masthead { top: 42px; left: 16px; }
+:root[data-layout="stack"] .masthead-name { font-size: 26px; }
+:root[data-layout="stack"] .masthead-line { font-size: 10px; max-width: 260px; }
+:root[data-layout="stack"] .wire { top: 8px; left: 8px; right: 8px; height: 26px; font-size: 12px; }
+:root[data-layout="stack"] .clip--stop {
+  top: var(--clip-top);
+  left: 14px;
+  right: 14px;
+  width: auto;
+}
+:root[data-layout="stack"] .clip-paper { padding: 11px 12px 8px; }
+:root[data-layout="stack"] .clip-headline,
+:root[data-layout="stack"] .clip--text .clip-headline { font-size: 17px; margin-bottom: 6px; }
+:root[data-layout="stack"] .clip-dek { font-size: 12.5px; line-height: 1.36; margin-bottom: 6px; }
+:root[data-layout="stack"] .clip-list { font-size: 12px; }
+:root[data-layout="stack"] .clip-list li { padding: 3px 0; }
+:root[data-layout="stack"] .clip-more { margin-top: 5px; font-size: 11px; }
+:root[data-layout="stack"] .evidence {
+  top: var(--ev-top);
+  bottom: auto;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: min(calc(100vw - 28px), calc((var(--ev-h) - 30px) * 1.78 + 12px));
+  height: var(--ev-h);
+}
+:root[data-layout="stack"] .ev-paper { height: 100%; display: flex; flex-direction: column; padding: 6px 6px 4px; }
+:root[data-layout="stack"] .ev-media { flex: 1; min-height: 0; aspect-ratio: 16 / 9; height: auto; }
+:root[data-layout="stack"] .ev-cap { font-size: 10.5px; padding-top: 3px; max-width: calc((var(--ev-h) - 34px) * 1.78); }
+:root[data-layout="stack"] .ev-source { display: none; }
+:root[data-layout="stack"] .ev-stamp { font-size: 9px; }
+@media (max-height: 760px) {
+  :root[data-layout="side"] .clip-headline { font-size: 18px; }
+  :root[data-layout="side"] .clip-dek { font-size: 12px; }
+  :root[data-layout="side"] .clip--stop { top: 112px; }
+}
+:root[data-layout="side"] .clip--text .clip-headline { font-size: 22px; }
+.info-box,
+.reader-page .clip-paper { touch-action: pan-y; }
 @media (prefers-reduced-motion: reduce) {
-  .clip, .clip.is-up, .wire, .masthead { transition-duration: 0.01s !important; }
+  .clip, .clip.is-up, .wire, .masthead, .evidence, .evidence.is-up { transition-duration: 0.01s !important; }
   .wire-run { animation: none; }
 }

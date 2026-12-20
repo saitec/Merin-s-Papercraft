@@ -1,15 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./NewsLayer.css";
-import { useCurveProgressStore } from "../../store/useCurveProgressStore";
 import { useExperienceStore } from "../../store/useExperienceStore";
-import { CHAPTERS, CLIPPINGS, DATELINE, WIRE } from "../../content/merin";
-
-const chapterOf = (p) => {
-  for (let i = 0; i < CHAPTERS.length - 1; i++) {
-    if (p >= CHAPTERS[i] && p < CHAPTERS[i + 1]) return i;
-  }
-  return 0;
-};
+import { useTourStore } from "../../store/useTourStore";
+import { CLIPPINGS, DATELINE, WIRE } from "../../content/merin";
+import { STOPS } from "../../content/tour";
+import Evidence from "./Evidence";
 
 // "a *b* c" -> a <mark>b</mark> c  (a highlighter swipe, like a marked-up news screenshot)
 export const Ink = ({ text }) =>
@@ -34,7 +29,7 @@ const tornEdge = (seed) => {
 const Story = ({ c, full }) => (
   <>
     <h2 className="clip-headline">{c.headline}</h2>
-    {c.img && (
+    {full && c.img && (
       <figure className="clip-figure">
         <img src={c.img} alt="" loading="lazy" draggable="false" />
       </figure>
@@ -65,21 +60,18 @@ const Story = ({ c, full }) => (
 );
 
 const NewsLayer = () => {
-  const [chapter, setChapter] = useState(() =>
-    chapterOf(useCurveProgressStore.getState().scrollProgress),
-  );
-  const [open, setOpen] = useState(null);
+  const index = useTourStore((s) => s.index);
+  const arrived = useTourStore((s) => s.arrived);
+  const free = useTourStore((s) => s.free);
+  const setReaderOpen = useTourStore((s) => s.setReaderOpen);
+  const [open, setOpenState] = useState(null);
   const isInfoPanelOpen = useExperienceStore((s) => s.isInfoPanelOpen);
   const isExperienceReady = useExperienceStore((s) => s.isExperienceReady);
 
-  useEffect(
-    () =>
-      useCurveProgressStore.subscribe((st) => {
-        const ch = chapterOf(st.scrollProgress);
-        setChapter((prev) => (prev === ch ? prev : ch));
-      }),
-    [],
-  );
+  const setOpen = (id) => {
+    setOpenState(id);
+    setReaderOpen(!!id);
+  };
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && setOpen(null);
@@ -91,8 +83,10 @@ const NewsLayer = () => {
     () => Object.fromEntries(CLIPPINGS.map((c) => [c.id, tornEdge(c.id)])),
     [],
   );
+  const byId = useMemo(() => Object.fromEntries(CLIPPINGS.map((c) => [c.id, c])), []);
   const live = isExperienceReady && !isInfoPanelOpen;
-  const reading = CLIPPINGS.find((c) => c.id === open);
+  const reading = open && byId[open];
+  const stop = STOPS[index];
 
   return (
     <div className={`news-layer ${live ? "is-live" : ""}`}>
@@ -118,12 +112,15 @@ const NewsLayer = () => {
         <div className="masthead-line">{DATELINE}</div>
       </header>
 
-      {CLIPPINGS.map((c) => {
-        const up = live && c.chapter === chapter && !open;
+      {STOPS.map((st, i) => {
+        const c = byId[st.clip];
+        if (!c) return null;
+        const up = live && i === index && !open && !free;
         return (
           <article
-            key={c.id}
-            className={`clip clip--${c.side} ${c.img ? "" : "clip--text"} ${up ? "is-up" : ""}`}
+            key={st.id}
+            className={`clip clip--stop ${c.list ? "clip--text" : ""} ${up ? "is-up" : ""}`}
+            style={{ "--tilt": `${i % 2 ? 1.4 : -1.6}deg` }}
             onClick={() => up && setOpen(c.id)}
             aria-hidden={!up}
           >
@@ -135,6 +132,12 @@ const NewsLayer = () => {
           </article>
         );
       })}
+
+      <Evidence
+        key={stop.id}
+        media={stop.media}
+        show={live && arrived && !open && !free}
+      />
 
       <div
         className={`reader ${reading ? "is-open" : ""}`}
