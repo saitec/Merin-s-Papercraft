@@ -6,6 +6,7 @@ import ZoomSlider from "./components/ZoomSlider/ZoomSlider";
 import LoadingScreen from "./components/LoadingScreen/LoadingScreen";
 import InfoPanel from "./components/InfoPanel/InfoPanel";
 import InfoButton from "./components/Buttons/InfoButton/InfoButton";
+import NewsLayer from "./components/NewsLayer/NewsLayer";
 import { useExperienceStore } from "./store/useExperienceStore";
 import { useResponsiveStore } from "./store/useResponsiveStore";
 import gsap from "gsap";
@@ -94,6 +95,7 @@ function App() {
       <LoadingScreen />
       <InfoPanel />
       <InfoButton />
+      <NewsLayer />
       <ZoomSlider />
       <Border />
       <Experience />
