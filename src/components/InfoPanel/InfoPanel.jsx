@@ -107,7 +107,7 @@ const InfoPanel = () => {
           </section>
 
           <footer className="bs-credits">
-            Papercraft world forked from{" "}
+            Forked from{" "}
             <a
               href="https://github.com/andrewwoan/aimee-xus-papercraft-world"
               target="_blank"
