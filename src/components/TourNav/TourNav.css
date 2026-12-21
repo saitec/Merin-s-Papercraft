@@ -13,7 +13,8 @@
   clip-path: polygon(0 6%, 4% 0, 52% 4%, 97% 0, 100% 10%, 99% 94%, 60% 100%, 3% 97%);
   transform-origin: 50% 100%;
   transform: translateX(-50%) perspective(600px) rotateX(-95deg);
-  transition: transform 0.3s ease-in;
+  visibility: hidden;
+  transition: transform 0.3s ease-in, visibility 0s linear 0.3s;
   pointer-events: none;
 }
 .tour-nav.is-live {
@@ -123,13 +124,15 @@
   clip-path: polygon(1% 0, 99% 6%, 100% 92%, 2% 100%, 0 40%);
   transform-origin: 50% 100%;
   transform: translateX(-50%) perspective(600px) rotateX(-95deg);
-  transition: transform 0.3s ease-in;
+  visibility: hidden;
+  transition: transform 0.3s ease-in, visibility 0s linear 0.3s;
   pointer-events: none;
 }
 .free-hint.is-up {
   pointer-events: auto;
   transform: translateX(-50%) perspective(600px) rotateX(0deg) rotate(-0.6deg);
-  transition: transform 0.85s cubic-bezier(0.3, 1.6, 0.45, 1) 0.2s;
+  visibility: visible;
+  transition: transform 0.85s cubic-bezier(0.3, 1.6, 0.45, 1) 0.2s, visibility 0s linear 0s;
 }
 .free-hint-title {
   flex: none;
