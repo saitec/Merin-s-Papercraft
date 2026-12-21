@@ -11,7 +11,7 @@ import { useCurveProgressStore } from "../../store/useCurveProgressStore";
 import { useGLTF } from "@react-three/drei";
 import gsap from "gsap";
 import { AnimateMesh } from "../components/AnimateMesh";
-import { isPaper, labelBox, stripDarkLetters } from "../utils/stripLetters";
+import { dropSticker, dropUVRects, isPaper, labelBox, stripDarkLetters } from "../utils/stripLetters";
 
 export default function Model(props) {
   const { nodes, materials } = useGLTF(
@@ -48,6 +48,26 @@ export default function Model(props) {
         isPaper,
       ),
     [nodes, texture_4, photoLabelBoxes],
+  );
+
+  // the LOOP card was the old barista card: take its coffee-shop emblem off (green disc + siren)
+  const loopCardGeometry = useMemo(
+    () =>
+      dropUVRects(nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.geometry, [
+        [0.225, 0.265, 0.31, 0.39],
+        [0.895, 0.22, 0.955, 0.325],
+      ]),
+    [nodes],
+  );
+
+  // the Meta cards were the old Figma and psychiatrist cards: take their emblems off too
+  const aiCardGeometry = useMemo(
+    () => dropSticker(nodes.Scene_3_Summer_2_Figma_Sign_Summer_3_2.geometry, [0.9, 4.44, 0.81], 0.3),
+    [nodes],
+  );
+  const clientCardGeometry = useMemo(
+    () => dropSticker(nodes.Scene_3_Summer_2_Psychiatrist_Sign_Summer_3_2.geometry, [0.616, 4.46, 1.117], 0.26),
+    [nodes],
   );
 
   const starbucksSignRef = useRef();
@@ -184,7 +204,7 @@ export default function Model(props) {
 
       <mesh
         ref={figmaSignRef}
-        geometry={nodes.Scene_3_Summer_2_Figma_Sign_Summer_3_2.geometry}
+        geometry={aiCardGeometry}
         material={texture_2}
         position={[
           nodes.Scene_3_Summer_2_Figma_Sign_Summer_3_2.position.x,
@@ -195,7 +215,7 @@ export default function Model(props) {
 
       <mesh
         ref={psychiatristSignRef}
-        geometry={nodes.Scene_3_Summer_2_Psychiatrist_Sign_Summer_3_2.geometry}
+        geometry={clientCardGeometry}
         material={texture_2}
         position={[
           nodes.Scene_3_Summer_2_Psychiatrist_Sign_Summer_3_2.position.x,
@@ -304,7 +324,7 @@ export default function Model(props) {
 
       <mesh
         ref={starbucksSignRef}
-        geometry={nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.geometry}
+        geometry={loopCardGeometry}
         material={texture_4}
         position={[
           nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.position.x,
