@@ -5,10 +5,13 @@
 //   focus  the wall piece to frame: its centre in world space, its width and height in world
 //          units, and how far to look down at it (pitch, degrees). The camera works out its
 //          distance for every screen size so the piece fills the free "stage" area.
+//          Optional n: the piece's own facing, when it doesn't face the room's middle.
 //          null = the wide establishing shot from the original camera path.
 //   clip   which clipping from merin.js to print beside it.
-//   sticky the wall's job card re-set big and crisp, pops up over it (tone = its colour);
-//          `active` highlights one line, so three stops can share one card
+//   group  stops on one wall card share a group: the camera stays on the card and only
+//          drifts by focus.shift (world units, [right, up]) as you step through them
+//   mark   a highlighter stroke on the card itself, in world units from the focus centre
+//          along the card (needs focus.n): [left, right, up, height]
 //   logos  official marks shown as 3D paper stickers on the wall (public/logos)
 //   media  real-world receipts that pop up while you read: short muted b-roll from the
 //          official films, or screenshots of the news and launch pages. `href` is the source.
@@ -75,15 +78,6 @@ export const STOPS = [
     label: "LOOP, Salzburg",
     p: 0.5,
     focus: { c: [-1.95, 0.41, 9.98], w: 3.1, h: 1.42, pitch: 12 },
-    sticky: {
-      tone: "green",
-      title: "LOOP New Media",
-      dates: "Apr 2016 - Aug 2017",
-      lines: [
-        "Social for PUMA Motorsport with Ferrari, Mercedes, Red Bull Racing & BMW F1 + DTM teams",
-        "Content for Red Bull Media House, Salzburg (Austria)",
-      ],
-    },
     logos: ["redbull", "ferrari", "mercedes", "bmw"],
     clip: "loop",
     media: [
@@ -95,14 +89,9 @@ export const STOPS = [
     id: "propah",
     label: "PUMA: Propah Lady",
     p: 0.5,
-    focus: { c: [-4.70, 0.88, 9.87], w: 3.3, h: 1.62, pitch: 12 },
-    sticky: {
-      tone: "pink",
-      title: "PUMA India",
-      dates: "2014 - 2021",
-      lines: ["Propah Lady: award winner", "Suede Gully: Cannes list", "En Pointe: +52% sales"],
-      active: 0,
-    },
+    group: "puma",
+    focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, shift: [0, 0.01] },
+    mark: [-1.33, -0.02, 0.05, 0.11],
     logos: ["puma"],
     clip: "propah",
     media: [
@@ -116,15 +105,9 @@ export const STOPS = [
     id: "gully",
     label: "PUMA: Suede Gully",
     p: 0.5,
-    focus: { c: [-4.70, 0.88, 9.87], w: 2.95, h: 1.44, pitch: 12 },
-    sticky: {
-      tone: "pink",
-      title: "PUMA India",
-      dates: "2014 - 2021",
-      lines: ["Propah Lady: award winner", "Suede Gully: Cannes list", "En Pointe: +52% sales"],
-      active: 1,
-    },
-    logos: ["puma"],
+    group: "puma",
+    focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, shift: [-0.03, -0.015] },
+    mark: [-1.31, -0.11, -0.05, 0.105],
     clip: "gully",
     media: [
       { type: "video", src: "./evidence/gully_bmx.mp4", caption: "PUMA India's Suede Gully film, 2017", source: "PUMA", href: YT("6Twmltjg5Ks", 64) },
@@ -138,15 +121,9 @@ export const STOPS = [
     id: "enpointe",
     label: "PUMA: En Pointe",
     p: 0.5,
-    focus: { c: [-4.70, 0.88, 9.87], w: 2.62, h: 1.28, pitch: 12 },
-    sticky: {
-      tone: "pink",
-      title: "PUMA India",
-      dates: "2014 - 2021",
-      lines: ["Propah Lady: award winner", "Suede Gully: Cannes list", "En Pointe: +52% sales"],
-      active: 2,
-    },
-    logos: ["puma"],
+    group: "puma",
+    focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, shift: [-0.06, -0.035] },
+    mark: [-1.30, -0.24, -0.167, 0.105],
     clip: "enpointe",
     media: [
       { type: "video", src: "./evidence/enpointe_1.mp4", caption: "En Pointe with Disha Patani and Bani J, 2018", source: "PUMA", href: YT("F_CiXKRAPCQ", 22) },
@@ -154,16 +131,24 @@ export const STOPS = [
     ],
   },
   {
+    id: "ai",
+    label: "Meta: AI Partnerships",
+    p: 0.5,
+    focus: { c: [-8.24, 1.11, 7.01], w: 3.8, h: 1.8, pitch: 12 },
+    logos: ["meta", "fal"],
+    clip: "api",
+    media: [
+      { type: "image", src: "./evidence/spark_blog.webp", caption: "Build with Muse Spark on the Meta Model API", source: "Meta for Developers", href: "https://developer.meta.com/ai/resources/blog/build-with-muse-spark/" },
+      { type: "video", src: "./evidence/fal_1.mp4", caption: "fal, one of the launch partners", source: "fal", href: YT("fcBfGnpUKjI", 0) },
+      { type: "image", src: "./evidence/model_api.webp", caption: "The Meta Model API home page", source: "Meta for Developers", href: "https://developer.meta.com/ai/products/meta-model-api/" },
+      { type: "video", src: "./evidence/fal_2.mp4", caption: "Calling models through fal", source: "fal", href: YT("fcBfGnpUKjI", 10) },
+    ],
+  },
+  {
     id: "client",
     label: "Meta: Client Partner",
     p: 0.556,
     focus: { c: [-9.0, 0.4, 3.56], w: 3.2, h: 2.0, pitch: 14 },
-    sticky: {
-      tone: "blue",
-      title: "Client Partner",
-      dates: "May 2021 - Jul 2025",
-      lines: ["Meta's advisor to India's top retail & eCommerce groups", "Turned a steep decline into double-digit growth"],
-    },
     logos: ["meta"],
     clip: "meta",
     media: [
@@ -173,29 +158,12 @@ export const STOPS = [
     ],
   },
   {
-    id: "ai",
-    label: "Meta: AI Partnerships",
-    p: 0.5,
-    focus: { c: [-8.24, 1.11, 7.01], w: 3.8, h: 1.8, pitch: 12 },
-    sticky: {
-      tone: "rose",
-      title: "AI Partnerships @ Meta",
-      dates: "Jul 2025 - Present",
-      lines: [
-        "Helps India's startups & enterprises adopt Meta AI",
-        "Moves AI use cases from pilot to real deployment",
-        "Builds dev enablement programs & case studies",
-        "Brings partners onto Muse & the Model API",
-      ],
-    },
-    logos: ["meta", "fal"],
-    clip: "api",
-    media: [
-      { type: "image", src: "./evidence/spark_blog.webp", caption: "Build with Muse Spark on the Meta Model API", source: "Meta for Developers", href: "https://developer.meta.com/ai/resources/blog/build-with-muse-spark/" },
-      { type: "video", src: "./evidence/fal_1.mp4", caption: "fal, one of the launch partners", source: "fal", href: YT("fcBfGnpUKjI", 0) },
-      { type: "image", src: "./evidence/model_api.webp", caption: "The Meta Model API home page", source: "Meta for Developers", href: "https://developer.meta.com/ai/products/meta-model-api/" },
-      { type: "video", src: "./evidence/fal_2.mp4", caption: "Calling models through fal", source: "fal", href: YT("fcBfGnpUKjI", 10) },
-    ],
+    id: "wire",
+    label: "On the wire",
+    p: 0.583,
+    focus: { c: [-12.95, 3.2, 4.4], w: 6.2, h: 4.2, pitch: 2 },
+    clip: "wire",
+    media: [],
   },
   {
     id: "launches",
@@ -220,14 +188,6 @@ export const STOPS = [
       { type: "video", src: "./evidence/schumi_rain.mp4", caption: "Schumacher's first win for Ferrari, Spain 1996", source: "FORMULA 1", href: YT("qG5S8T-iwUg", 28) },
       { type: "video", src: "./evidence/schumi_podium.mp4", caption: "On the top step in Barcelona, 1996", source: "FORMULA 1", href: YT("qG5S8T-iwUg", 55) },
     ],
-  },
-  {
-    id: "wire",
-    label: "On the wire",
-    p: 0.6,
-    focus: { c: [-12.95, 3.2, 4.4], w: 6.2, h: 4.2, pitch: 2 },
-    clip: "wire",
-    media: [],
   },
   {
     id: "classifieds",
