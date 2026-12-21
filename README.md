@@ -14,7 +14,7 @@
 
 ![Touring Merin's corner of the internet, one stop per scroll](docs/recordings/scroll-preview.gif)
 
-This is Merin's portfolio: a 3D paper diorama with a newspaper laid over it. Each scroll moves a virtual camera to the next piece of her story on the walls and zooms until it's readable, while real footage and press clippings from that moment pop up beside it. It's a fork of Andrew Woan's open-source **Aimee's Papercraft World** (MIT; credits at the bottom). This README covers what's here, how to run it, how to change it, and how to put it online.
+This is Merin's portfolio: a 3D paper diorama with a newspaper laid over it. Each scroll moves a virtual camera to the next piece of her story on the walls and zooms until it's readable, while real footage and press clippings from that moment pop up beside it. This README covers what's here, how to run it, how to change it, and how to put it online.
 
 ---
 
@@ -31,7 +31,7 @@ This is Merin's portfolio: a 3D paper diorama with a newspaper laid over it. Eac
   8. 🌍  Put it online
   9. 🍴  Make it yours (fork, rename, share)
  10. 🧯  When something breaks
- 11. 💖  Credits
+ 11. 🧩  Built with
 ```
 
 ---
@@ -86,13 +86,13 @@ Scroll past stop 16 and the tour hands you the camera. Circle the room as long a
 
 🎬 Recordings: [`docs/recordings/scroll-desktop.mp4`](docs/recordings/scroll-desktop.mp4) (all 16 stops, then free roam) and [`docs/recordings/scroll-mobile.mp4`](docs/recordings/scroll-mobile.mp4) (phone: the first half of the tour, the last stop, then free roam).
 
-**What's on top of the original world:**
+**What's inside:**
 
-- 🧱 **Repainted walls.** The baked textures now tell Merin's story. Old 3D lettering from the original is removed when the page loads.
-- 🧭 **A guided camera.** 16 stops, one per readable piece on the walls. One wheel flick, swipe, arrow key or click on the bar at the bottom moves exactly one stop. The camera glides along the room's original path and parks square-on in front of the piece, sized for whatever screen you're on.
+- 🧱 **Repainted walls.** The baked textures now tell Merin's story. Any old 3D lettering is removed when the page loads.
+- 🧭 **A guided camera.** 16 stops, one per readable piece on the walls. One wheel flick, swipe, arrow key or click on the bar at the bottom moves exactly one stop. The camera glides along the room's path and parks square-on in front of the piece, sized for whatever screen you're on.
 - 🌀 **Free roam at the end.** Past the last stop you drive: scroll to circle the room, drag to look around, pinch or ⌘/Ctrl + scroll to zoom. It drifts on when you let go.
 - 🎥 **A camera that behaves.** It never doubles back. The stops follow the walk round the room (LOOP, PUMA, AI Partnerships, Client Partner, then the wire wall from wide to close). The three PUMA lines are one stop with three steps: the camera stays on the card, drifts a few centimetres toward each line and leans a little closer each time, with no new glide. Trips round the room still ease back from the walls mid-glide. While you read, it dollies in a few percent, sways a hair like a handheld shot, banks into turns, and the lens opens a touch during big moves.
-- 🖍️ **Everything on the cards themselves.** No pop-up overlays: the job cards (LOOP, PUMA, AI Partnerships, Client Partner) are framed big enough to read, and on PUMA a highlighter stroke draws across the line the story is about, multiplied onto the paper like real ink so the letters stay dark. The old portfolio's emblems (a coffee-shop logo, a design-tool logo, a crest) and its leftover lettering were taken off the cards. The clippings still write themselves word by word.
+- 🖍️ **Everything on the cards themselves.** No pop-up overlays: the job cards (LOOP, PUMA, AI Partnerships, Client Partner) are framed big enough to read, and on PUMA a highlighter stroke draws across the line the story is about, multiplied onto the paper like real ink so the letters stay dark. Stray emblems and leftover lettering were taken off the cards. The clippings still write themselves word by word.
 - 🏷️ **The right logos.** Each company's own mark (PUMA, Meta, EY, Red Bull, Ferrari, Mercedes-Benz, BMW, Formula 1, ISRO, fal) stands up as a round cut-paper badge in the 3D room beside the piece it belongs to (`StopProps.jsx`, files in `public/logos/`), and next to the source name on the Real world card. LOOP New Media has no official logo to use, so it's set as plain type.
 - 🎊 **Small delights.** A soft vignette, paper confetti when free roam begins, and a tape that wiggles on every clipping.
 - 🎞️ **Real-world evidence.** At each stop a taped "Real world" card hinges up and cycles through short muted clips from the official films (PUMA, Red Bull Racing, Meta, fal, F1) and screenshots of the news and launch pages. Click it to open the source.
@@ -158,15 +158,15 @@ merin-papercraft-private/
 │       ├── models/                  ← one React component per .glb
 │       └── utils/
 │           ├── layout.js            ← where the wall, clipping and evidence card sit per screen size
-│           ├── stripLetters.js      ← removes the original 3D lettering
+│           ├── stripLetters.js      ← removes old 3D lettering
 │           ├── modelUrl.js          ← where each model loads from
 │           ├── draco.js             ← local Draco decoder (no CDN)
 │           └── dataUrlFetch.js      ← lets models load inside a Claude artifact
 ├── scripts/
 │   ├── build-artifact.mjs           ← 🤖 one-command build for Claude artifacts
 │   ├── models-to-text.mjs           ← .glb → .json + .b64.txt
-│   └── process_models.js            ← original: .glb → React components
-├── Blender Files and Addon/         ← original Blender scenes (materials removed)
+│   └── process_models.js            ← .glb → React components
+├── Blender Files and Addon/         ← Blender scenes (materials removed)
 └── docs/                            ← 📸 screenshots and 🎬 recordings
 ```
 
@@ -210,7 +210,7 @@ Each clipping in `CLIPPINGS` looks like this:
 - Browser tab title and link preview text: `index.html` (`<title>`, `og:description`).
 - Link preview image: `public/media/og-image.webp` (1200×630 works well).
 - Cover title: `src/components/LoadingScreen/LoadingScreen.jsx`.
-- The title on the front sign is painted into the texture `public/textures/Scene_1_Winter_2.webp` (the 3D letters from the original are hidden).
+- The title on the front sign is painted into the texture `public/textures/Scene_1_Winter_2.webp` (the old 3D letters are hidden).
 
 ```
  ─────────────────────────────────── ✂ ───────────────────────────────────
@@ -332,7 +332,7 @@ The room's walls are **baked textures**: paintings wrapped onto the 3D model, in
 2. Paint over the old text with the paper colour around it, then write the new text in the same spot. Keep the size and edges the same: the image must stay exactly the same size in pixels.
 3. Export as WebP and replace the file. Refresh the page.
 
-**⚠️ The 3D-letter catch.** Some text in the original room was built as actual 3D letter shapes, not paint. Repainting the texture doesn't remove those. `src/Experience/utils/stripLetters.js` removes them when the page loads (`stripDarkLetters`, with `labelBox` to limit it to an area). If old letters still show through after a repaint, that's where to look. For bigger changes (moving objects, new shapes), open the files in `Blender Files and Addon/`, export a new `.glb` into `raw_assets/`, and run `npm run gen:models`.
+**⚠️ The 3D-letter catch.** Some text in the room was built as actual 3D letter shapes, not paint. Repainting the texture doesn't remove those. `src/Experience/utils/stripLetters.js` removes them when the page loads (`stripDarkLetters`, with `labelBox` to limit it to an area). If old letters still show through after a repaint, that's where to look. For bigger changes (moving objects, new shapes), open the files in `Blender Files and Addon/`, export a new `.glb` into `raw_assets/`, and run `npm run gen:models`.
 
 ```
  ─────────────────────────────────── ✂ ───────────────────────────────────
@@ -398,39 +398,13 @@ If Share ever says a file "couldn't be reviewed for public sharing", it's almost
  ─────────────────────────────────── ✂ ───────────────────────────────────
 ```
 
-## 11. 💖 Credits
+## 11. 🧩 Built with
 
-- 🧱 **The world:** [Aimee's Papercraft World](https://github.com/andrewwoan/aimee-xus-papercraft-world) by **Andrew Woan**, MIT licensed ([live](https://aimees-papercraft-world.com/), [tutorial](https://youtu.be/AD01pTr3gvw), FWA of the day). The scene, camera path, characters, loading screen and Blender files are his work. Thank you! 🙏
-- 🧩 Built with [Three.js](https://threejs.org/), [React Three Fiber](https://r3f.docs.pmnd.rs/), [drei](https://github.com/pmndrs/drei), [GSAP](https://gsap.com/), [Vite](https://vite.dev/), [glTF Transform](https://gltf-transform.dev/).
-- 🔤 Fonts: Slime Box (original), [Playfair Display](https://fonts.google.com/specimen/Playfair+Display), [Lora](https://fonts.google.com/specimen/Lora), [UnifrakturMaguntia](https://fonts.google.com/specimen/UnifrakturMaguntia).
+- 🧩 Libraries: [Three.js](https://threejs.org/), [React Three Fiber](https://r3f.docs.pmnd.rs/), [drei](https://github.com/pmndrs/drei), [GSAP](https://gsap.com/), [Vite](https://vite.dev/), [glTF Transform](https://gltf-transform.dev/).
+- 🔤 Fonts: Slime Box, [Playfair Display](https://fonts.google.com/specimen/Playfair+Display), [Lora](https://fonts.google.com/specimen/Lora), [UnifrakturMaguntia](https://fonts.google.com/specimen/UnifrakturMaguntia).
 - 🖼️ Illustrations: generated with Nano Banana 3 on Sloosh.
 - 🏷️ **Logos** are each company's own marks, from [Simple Icons](https://simpleicons.org/), Wikimedia Commons (EY) and fal.ai's site, used only to say where Merin worked. The trademarks belong to PUMA, Meta, EY, Red Bull, Ferrari, Mercedes-Benz, BMW, Formula 1, ISRO and fal. Swap or remove any in `public/logos/`.
 - 🎞️ Real-world clips and screenshots belong to their owners (PUMA, Red Bull Racing, Meta, fal, FORMULA 1, euronews/DD, TV9 Bharatvarsh, BucketListly, exchange4media, The Drum, afaqs!, Digitas, Business Today). Each card links to its source.
-
-<details>
-<summary>📜 Original credits from Andrew Woan's repo</summary>
-
-- [Paper Material](https://superhivemarket.com/products/crafty-asset-pack)
-- [Slime Box Font](https://www.fontspace.com/slime-box-font-f29820)
-- [Chibi Anime Facial Expression References](https://www.animeoutline.com/chibi-anime-facial-expressions-drawing-tutorial/)
-- [Deer reference image](https://feelincrafty.wordpress.com/wp-content/uploads/2011/11/winterpapercut-finished3.jpg)
-- [Winter Inspiration](https://www.amazon.com/Laeacco-Christmas-Grassland-Paper-Cut-Background/dp/B07J57237R?th=1)
-- [Joshua's World Inspiration](https://www.awwwards.com/sites/joshuas-world)
-- [Bilal Show Inspiration](https://bilal.show/)
-- [Stick idea](https://x.com/mesqme)
-- [Cabin smoke Inspiration](https://www.pinterest.com/pin/521502831860325373/)
-- [Dragon is dragonair From Pokemon](https://www.pokemon.com/us/pokedex/dragonair)
-- [Slime is from Genshin Impact](https://genshin-impact.fandom.com/wiki/Hydro_Slime)
-- [Guoba is from Genshin Impact](https://wiki.hoyolab.com/pc/genshin/entry/2552?lang=en-us)
-- [Austin, Texas Image is from MJ Tangonan](https://unsplash.com/photos/river-near-buildings-during-daytime-wKfTNWaDYgs)
-- [San Fransico, California Image is from Maarten van den Heuvel](https://unsplash.com/photos/golden-gate-bridge-during-daytime-gZXx8lKAb7Y)
-- [Boston, Massachusetts Image is from Jimmy Woo](https://unsplash.com/photos/a-view-of-a-city-from-across-the-water-SUMtPksZXBE)
-- [Shanghai, China Image is from evening_tao](https://www.freepik.com/free-photo/shanghai-skyline-sunny-day-china_1175772.htm)
-- [Sentrie for the Blender Tip](https://github.com/sen-trie)
-- [Kqnzy for the Blender Tip](https://github.com/Kqnzy)
-- The Blender files have their materials removed, as the paper material isn't licensed for redistribution.
-
-</details>
 
 ```
  ═══════════════════════════════════════════════════════════════════════
