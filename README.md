@@ -43,24 +43,24 @@ This is Merin's portfolio: a 3D paper diorama with a newspaper laid over it. Eac
 | ![Loading screen](docs/screenshots/00-loading-screen.jpg) | ![Winter wall](docs/screenshots/01-winter.jpg) |
 | **Cover.** Four paper panels tear apart when you press *Enter!* | **❄️ Stop 1, the front page.** The camera opens on the title sign. |
 | ![Spring wall](docs/screenshots/02-spring.jpg) | ![Summer wall](docs/screenshots/03-summer-jobs.jpg) |
-| **🌸 Stop 2, about Merin.** Framed so every line reads; ISRO launch footage pops up beside it. | **☀️ Stop 7, PUMA: Propah Lady.** The PUMA card lifts off the wall as a big, readable sticky; the line the story is about gets the highlighter, and the PUMA mark pops up as a 3D paper badge. |
+| **🌸 Stop 2, about Merin.** Framed so every line reads; ISRO launch footage pops up beside it. | **☀️ Stop 7, PUMA India.** The camera parks square-on to the PUMA card. Scrolling moves a highlighter down its own lines (Propah Lady, Suede Gully, En Pointe) while the clipping and footage change, and the PUMA mark stands up as a 3D paper badge. |
 | ![Fall wall](docs/screenshots/04-fall-ai-launches.jpg) | ![Story reader](docs/screenshots/06-story-reader.jpg) |
-| **☀️ Stop 12, launches.** Muse, the Model API, Muse India, with the newsroom post and TV coverage. | **📖 Reader.** Click any clipping to read the full story. |
+| **☀️ Stop 13, launches.** Muse, the Model API, Muse India, with the newsroom post and TV coverage. | **📖 Reader.** Click any clipping to read the full story. |
 
 ### 🧭 Every stop of the tour
 
-Each scroll lands on one of these. The wall piece sits in the free part of the screen, the clipping and the "Real world" card sit beside it.
+Each scroll lands on one of these (07 to 09 are three steps on the same PUMA card, so the bar counts 14 sections). The wall piece sits in the free part of the screen, the clipping and the "Real world" card sit beside it.
 
 | | | | |
 |---|---|---|---|
 | <img src="docs/screenshots/tour/01.jpg" width="200"> | <img src="docs/screenshots/tour/02.jpg" width="200"> | <img src="docs/screenshots/tour/03.jpg" width="200"> | <img src="docs/screenshots/tour/04.jpg" width="200"> |
 | **01** Front page | **02** About Merin | **03** Favourite things | **04** Thirteen years |
 | <img src="docs/screenshots/tour/05.jpg" width="200"> | <img src="docs/screenshots/tour/06.jpg" width="200"> | <img src="docs/screenshots/tour/07.jpg" width="200"> | <img src="docs/screenshots/tour/08.jpg" width="200"> |
-| **05** My work | **06** LOOP, Salzburg | **07** PUMA: Propah Lady | **08** PUMA: Suede Gully |
+| **05** My work | **06** LOOP, Salzburg | **07** PUMA India, line 1: Propah Lady | **08** PUMA India, line 2: Suede Gully |
 | <img src="docs/screenshots/tour/09.jpg" width="200"> | <img src="docs/screenshots/tour/10.jpg" width="200"> | <img src="docs/screenshots/tour/11.jpg" width="200"> | <img src="docs/screenshots/tour/12.jpg" width="200"> |
-| **09** PUMA: En Pointe | **10** Meta: Client Partner | **11** Meta: AI Partnerships | **12** Launches I'm proud of |
+| **09** PUMA India, line 3: En Pointe | **10** Meta: AI Partnerships | **11** Meta: Client Partner | **12** On the wire |
 | <img src="docs/screenshots/tour/13.jpg" width="200"> | <img src="docs/screenshots/tour/14.jpg" width="200"> | <img src="docs/screenshots/tour/15.jpg" width="200"> | <img src="docs/screenshots/tour/16.jpg" width="200"> |
-| **13** Schumi | **14** On the wire | **15** Classifieds | **16** Reach out |
+| **13** Launches I'm proud of | **14** Schumi | **15** Classifieds | **16** Reach out |
 
 ### 🌀 After the last stop: free roam
 
@@ -91,8 +91,8 @@ Scroll past stop 16 and the tour hands you the camera. Circle the room as long a
 - 🧱 **Repainted walls.** The baked textures now tell Merin's story. Old 3D lettering from the original is removed when the page loads.
 - 🧭 **A guided camera.** 16 stops, one per readable piece on the walls. One wheel flick, swipe, arrow key or click on the bar at the bottom moves exactly one stop. The camera glides along the room's original path and parks square-on in front of the piece, sized for whatever screen you're on.
 - 🌀 **Free roam at the end.** Past the last stop you drive: scroll to circle the room, drag to look around, pinch or ⌘/Ctrl + scroll to zoom. It drifts on when you let go.
-- 🎥 **A camera that behaves.** Three PUMA stops share one wall card, so the camera now treats them as one slow push-in down the card (Propah Lady, then Suede Gully, then En Pointe) instead of backing off and returning each time. Trips round the room still ease back from the walls mid-glide. While you read, it dollies in a few percent, sways a hair like a handheld shot, banks into turns, and the lens opens a touch during big moves.
-- 🗒️ **Readable stickies.** The job cards on the walls (LOOP, PUMA, Client Partner, AI Partnerships) are re-set big and crisp as a sticky that hinges up over the wall once the camera lands: lines write in one by one, the line the story is about gets a highlighter sweep, and the clippings write themselves word by word.
+- 🎥 **A camera that behaves.** It never doubles back. The stops follow the walk round the room (LOOP, PUMA, AI Partnerships, Client Partner, then the wire wall from wide to close). The three PUMA lines are one stop with three steps: the camera stays on the card, drifts a few centimetres toward each line and leans a little closer each time, with no new glide. Trips round the room still ease back from the walls mid-glide. While you read, it dollies in a few percent, sways a hair like a handheld shot, banks into turns, and the lens opens a touch during big moves.
+- 🖍️ **Everything on the cards themselves.** No pop-up overlays: the job cards (LOOP, PUMA, AI Partnerships, Client Partner) are framed big enough to read, and on PUMA a highlighter stroke draws across the line the story is about, multiplied onto the paper like real ink so the letters stay dark. The old portfolio's emblems (a coffee-shop logo, a design-tool logo, a crest) and its leftover lettering were taken off the cards. The clippings still write themselves word by word.
 - 🏷️ **The right logos.** Each company's own mark (PUMA, Meta, EY, Red Bull, Ferrari, Mercedes-Benz, BMW, Formula 1, ISRO, fal) stands up as a round cut-paper badge in the 3D room beside the piece it belongs to (`StopProps.jsx`, files in `public/logos/`), and next to the source name on the Real world card. LOOP New Media has no official logo to use, so it's set as plain type.
 - 🎊 **Small delights.** A soft vignette, paper confetti when free roam begins, and a tape that wiggles on every clipping.
 - 🎞️ **Real-world evidence.** At each stop a taped "Real world" card hinges up and cycles through short muted clips from the official films (PUMA, Red Bull Racing, Meta, fal, F1) and screenshots of the news and launch pages. Click it to open the source.
@@ -147,7 +147,7 @@ merin-papercraft-private/
 │   ├── App.jsx                      ← puts the page together
 │   ├── store/useTourStore.js        ← which stop you're on
 │   ├── components/
-│   │   ├── NewsLayer/               ← 📰 clippings, reader, ticker, masthead, Evidence.jsx card, Sticky.jsx (job cards), Confetti.jsx
+│   │   ├── NewsLayer/               ← 📰 clippings, reader, ticker, masthead, Evidence.jsx card, Confetti.jsx
 │   │   ├── TourNav/                 ← 🧭 the stop bar + wheel / swipe / keyboard stepping
 │   │   ├── InfoPanel/               ← ℹ️ the broadsheet behind the Info button
 │   │   ├── LoadingScreen/           ← the tear-apart cover
@@ -226,17 +226,19 @@ Everything about the walk lives in **`src/content/tour.js`**, one entry per stop
   label: "PUMA: Suede Gully",          // shown in the bar at the bottom
   p: 0.5,                              // where on the room's camera loop this is (0..1);
                                        //   the season colours and walking characters follow it
+  group: "puma",                       // stops that share one card: the camera stays put and
+                                       //   the bar counts them as one section
   focus: {
-    c: [-4.70, 0.88, 9.87],            // centre of the wall piece, in 3D world units
-    w: 2.95, h: 1.44,                  // its width and height: the camera zooms to fit these
-    pitch: 12,                         // degrees of looking down (low job cards look better from above)
+    c: [-4.73, 0.85, 9.86],            // centre of the wall piece, in 3D world units
+    n: [0.388, 0, -0.922],             // optional: which way the piece faces (default: the room's middle)
+    w: 2.9, h: 1.45,                   // its width and height: the camera zooms to fit these
+    pitch: 10,                         // degrees of looking down (low job cards look better from above)
+    shift: [-0.03, -0.015],            // optional: drift along the card toward this step's line
   },
-  sticky: {                            // optional: the wall's job card, re-set big as a sticky
-    tone: "pink", title: "PUMA India", dates: "2014 - 2021",
-    lines: ["Propah Lady: award winner", "Suede Gully: Cannes list", "En Pointe: +52% sales"],
-    active: 1,                         // highlight this line (stops can share one card)
-  },
+  mark: [-1.31, -0.11, -0.05, 0.105],  // optional: highlighter on the card, [left, right, up, height]
+                                       //   in world units from the centre, along the card
   logos: ["puma"],                     // official marks from public/logos/<name>.webp -> 3D paper badges
+                                       //   (in a group, put them on the first step only)
   clip: "gully",                       // which clipping from merin.js prints beside it
   media: [                             // the "Real world" card, cycled every ~5.6 s
     { type: "video", src: "./evidence/gully_bmx.mp4",
