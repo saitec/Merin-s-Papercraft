@@ -2,10 +2,22 @@ import React, { useEffect, useRef, useState } from "react";
 
 // "Real world" receipts: a taped photo card that hinges up beside the clipping and keeps
 // swapping between the stop's b-roll clips and page screenshots, so every story on the wall is
-// tied to something that really happened. Click it to open the source.
+// tied to something that really happened. A thin bar runs along the bottom so you can see when
+// the next one is coming. Click it to open the source.
 
 const HOLD = 5600; // ms each item stays up
 const SWAP = 380; // ms to fold down before the next one rises
+
+// the official marks, shown next to the source when the source is that company
+const SOURCE_LOGO = {
+  PUMA: "puma",
+  Meta: "meta",
+  "Meta for Business": "meta",
+  "Meta for Developers": "meta",
+  "Meta Newsroom": "meta",
+  fal: "fal",
+  "FORMULA 1": "f1",
+};
 
 const Evidence = ({ media, show }) => {
   const [i, setI] = useState(0);
@@ -37,6 +49,7 @@ const Evidence = ({ media, show }) => {
 
   if (!media.length) return null;
   const m = media[i % media.length];
+  const logo = SOURCE_LOGO[m.source];
 
   return (
     <a
@@ -62,10 +75,14 @@ const Evidence = ({ media, show }) => {
               {(i % media.length) + 1}/{media.length}
             </span>
           )}
+          {media.length > 1 && up && <span className="ev-timer" key={`t-${i}`} style={{ "--hold": `${HOLD}ms` }} />}
         </span>
-        <span className="ev-cap">
+        <span className="ev-cap" key={`c-${i}`}>
           <span className="ev-caption">{m.caption}</span>
-          <span className="ev-source">{m.source} ↗</span>
+          <span className="ev-source">
+            {logo && <img className="ev-logo" src={`./logos/${logo}.webp`} alt="" draggable="false" />}
+            {m.source} ↗
+          </span>
         </span>
       </span>
     </a>

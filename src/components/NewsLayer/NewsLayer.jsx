@@ -5,12 +5,30 @@ import { useTourStore } from "../../store/useTourStore";
 import { CLIPPINGS, DATELINE, WIRE } from "../../content/merin";
 import { STOPS } from "../../content/tour";
 import Evidence from "./Evidence";
+import Sticky from "./Sticky";
+import Confetti from "./Confetti";
 
-// "a *b* c" -> a <mark>b</mark> c  (a highlighter swipe, like a marked-up news screenshot)
-export const Ink = ({ text }) =>
-  text.split("*").map((part, i) =>
-    i % 2 ? <mark key={i}>{part}</mark> : <React.Fragment key={i}>{part}</React.Fragment>,
-  );
+// "a *b* c" -> a <mark>b</mark> c  (a highlighter swipe, like a marked-up news screenshot).
+// Each word is its own span so a clipping can write itself in word by word (see .clip .w).
+export const Ink = ({ text, from = 0 }) => {
+  let n = from;
+  return text.split("*").map((part, i) => {
+    const words = part.split(" ").filter(Boolean).map((w, j) => (
+      <React.Fragment key={j}>
+        <span className="w" style={{ "--i": n++ }}>
+          {w}
+        </span>{" "}
+      </React.Fragment>
+    ));
+    return i % 2 ? (
+      <mark key={i} style={{ "--m": n - words.length }}>
+        {words}
+      </mark>
+    ) : (
+      <React.Fragment key={i}>{words}</React.Fragment>
+    );
+  });
+};
 
 // A torn newsprint edge: a seeded jagged polygon, different for every clipping.
 const tornEdge = (seed) => {
@@ -28,7 +46,9 @@ const tornEdge = (seed) => {
 
 const Story = ({ c, full }) => (
   <>
-    <h2 className="clip-headline">{c.headline}</h2>
+    <h2 className="clip-headline">
+      <Ink text={c.headline} />
+    </h2>
     {full && c.img && (
       <figure className="clip-figure">
         <img src={c.img} alt="" loading="lazy" draggable="false" />
@@ -36,13 +56,15 @@ const Story = ({ c, full }) => (
     )}
     {c.dek && (
       <p className="clip-dek">
-        <Ink text={c.dek} />
+        <Ink text={c.dek} from={c.headline.split(" ").length + 3} />
       </p>
     )}
     {c.list && (
       <ul className="clip-list">
-        {c.list.map((l) => (
-          <li key={l}>{l}</li>
+        {c.list.map((l, i) => (
+          <li key={l} style={{ "--i": i }}>
+            {l}
+          </li>
         ))}
       </ul>
     )}
@@ -90,6 +112,8 @@ const NewsLayer = () => {
 
   return (
     <div className={`news-layer ${live ? "is-live" : ""}`}>
+      <div className="vignette" />
+      <Confetti fire={free} />
       <div className="wire">
         <span className="wire-label">AI Wire</span>
         <div className="wire-track">
@@ -132,6 +156,12 @@ const NewsLayer = () => {
           </article>
         );
       })}
+
+      {STOPS.map((st, i) =>
+        st.sticky ? (
+          <Sticky key={st.id} stop={st} show={live && arrived && i === index && !open && !free} />
+        ) : null,
+      )}
 
       <Evidence
         key={stop.id}
