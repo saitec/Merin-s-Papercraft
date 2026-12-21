@@ -19,8 +19,9 @@
 }
 .tour-nav.is-live {
   pointer-events: auto;
+  visibility: visible;
   transform: translateX(-50%) perspective(600px) rotateX(0deg);
-  transition: transform 0.8s cubic-bezier(0.3, 1.6, 0.45, 1) 0.7s;
+  transition: transform 0.8s cubic-bezier(0.3, 1.6, 0.45, 1) 0.7s, visibility 0s linear 0s;
 }
 .tour-ticks {
   display: flex;
