@@ -105,18 +105,6 @@ const InfoPanel = () => {
               .
             </p>
           </section>
-
-          <footer className="bs-credits">
-            Forked from{" "}
-            <a
-              href="https://github.com/andrewwoan/aimee-xus-papercraft-world"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Andrew Woan's open-source build
-            </a>{" "}
-            (MIT). Illustrations made with Nano Banana 3 on Sloosh.
-          </footer>
         </article>
       </div>
     </div>

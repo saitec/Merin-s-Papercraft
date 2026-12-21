@@ -260,14 +260,6 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
-.bs-credits {
-  margin-top: 12px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(58, 48, 42, 0.5);
-  font-size: 10.5px;
-  font-style: italic;
-  color: #5b4f45;
-}
 @media (max-width: 1250px) {
   .info-box { top: 4%; width: min(520px, 40vw); }
 }
