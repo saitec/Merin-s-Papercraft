@@ -39,7 +39,7 @@ export const stopPose = (curves, stop, W, H) => {
   const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
   const fill = 0.86;
   let d = Math.max((h * H) / (2 * tanH * sh * fill), (w * H) / (2 * tanH * sw * fill));
-  d = THREE.MathUtils.clamp(d, 1.2, 22);
+  d = THREE.MathUtils.clamp(d, 0.9, 22);
   look.set(c[0], c[1], c[2]);
   // the room is round around the origin: face the piece square-on from the room's middle
   const n = new THREE.Vector3(-c[0], 0, -c[2]).normalize();
@@ -63,7 +63,7 @@ const CustomCamera = () => {
   const currentPointer = useRef(new THREE.Vector2(0, 0));
 
   // what is on screen right now, and the glide in progress
-  const now = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), ox: 0, oy: 0, p: 0 });
+  const now = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), ox: 0, oy: 0, p: 0, push: 0, bank: 0, yaw: 0, since: 0 });
   const glide = useRef(null);
   const ready = useRef(false);
   // free roam: where on the loop you are, where you look, how far you've zoomed (targets + eased values)
@@ -99,17 +99,24 @@ const CustomCamera = () => {
       useTourStore.getState().setArrived(true);
       return;
     }
+    // keep the slow push-in we had while reading: the glide starts from exactly what was on screen
+    n.pos.lerp(n.look, n.push);
+    n.push = 0;
     // shortest way round the loop
     let dp = wrap(stop.p) - wrap(n.p);
     if (dp > 0.5) dp -= 1;
     if (dp < -0.5) dp += 1;
     const travel = n.pos.distanceTo(to.pos);
+    // a hop along the same wall (three stops on one job card) is a straight push, never a
+    // pull-back and return; a real trip round the room still backs off from the walls mid-glide
+    const hop = travel < 2.6 && Math.abs(dp) < 0.02;
     glide.current = {
       from: { pos: n.pos.clone(), look: n.look.clone(), ox: n.ox, oy: n.oy, p: n.p },
       to: { ...to, p: n.p + dp },
       t0: performance.now(),
-      dur: 1000 * THREE.MathUtils.clamp(0.95 + travel * 0.05 + Math.abs(dp) * 1.6, 1.0, 2.2),
-      pull: THREE.MathUtils.clamp(0.18 + Math.abs(dp) * 2.2 + travel * 0.012, 0.18, 0.6),
+      dur: hop ? 1150 : 1000 * THREE.MathUtils.clamp(0.95 + travel * 0.05 + Math.abs(dp) * 1.6, 1.0, 2.2),
+      pull: hop ? 0 : THREE.MathUtils.clamp(0.18 + Math.abs(dp) * 2.2 + travel * 0.012, 0.18, 0.6),
+      kick: hop ? 0 : 5,
     };
   };
 
@@ -282,14 +289,18 @@ const CustomCamera = () => {
       n.look.lerp(T.l, 0.08);
       n.ox += (0 - n.ox) * 0.08;
       n.oy += (0 - n.oy) * 0.08;
+      n.push += (0 - n.push) * 0.1;
       n.p = f.p;
       useCurveProgressStore.getState().setScrollProgress(wrap(f.p));
     }
 
+    // glides open the lens a touch (a soft dolly-zoom feel), then settle at the fitted lens
+    const kick = g && !f.on ? g.kick * Math.sin(Math.PI * Math.min(1, (performance.now() - g.t0) / g.dur)) : 0;
+
     // free roam zooms with the lens; the tour always frames with the 50 degree lens
-    const fov = f.on ? FOV / f.zoom : FOV;
+    const fov = f.on ? FOV / f.zoom : FOV + kick;
     if (Math.abs(cam.fov - fov) > 0.01) {
-      cam.fov += (fov - cam.fov) * 0.15;
+      cam.fov += (fov - cam.fov) * 0.25;
       cam.updateProjectionMatrix();
     }
 
@@ -313,18 +324,42 @@ const CustomCamera = () => {
       if (raw >= 1) {
         n.p = wrap(g.to.p);
         glide.current = null;
+        n.since = performance.now();
         useTourStore.getState().setArrived(true);
       }
+    } else if (!f.on) {
+      // reading: ease slowly toward the piece (a dolly), about 6% of the distance in a few seconds
+      n.push += (0.06 - n.push) * (1 - Math.exp(-Math.min(delta, 0.1) / 3.4));
     }
 
-    cameraGroupRef.current.position.copy(n.pos);
+    // bank into the turn while gliding: roll follows how fast the camera is swinging round
+    T.d.subVectors(n.look, n.pos);
+    const yaw = Math.atan2(T.d.x, T.d.z);
+    let dyaw = yaw - n.yaw;
+    if (dyaw > Math.PI) dyaw -= 2 * Math.PI;
+    if (dyaw < -Math.PI) dyaw += 2 * Math.PI;
+    n.yaw = yaw;
+    const rate = delta > 0 ? dyaw / Math.min(delta, 0.1) : 0;
+    n.bank += (THREE.MathUtils.clamp(rate * 0.045, -0.06, 0.06) - n.bank) * 0.08;
+
+    cameraGroupRef.current.position.copy(n.pos).addScaledVector(T.d, n.push);
     cameraGroupRef.current.lookAt(n.look);
 
     // a little hand-held drift that follows the mouse (none on touch screens)
     const isMobile = useResponsiveStore.getState().isMobile;
     currentPointer.current.lerp(isMobile || f.on ? { x: 0, y: 0 } : pointer, 0.06);
-    cam.position.set(currentPointer.current.x * 0.06, currentPointer.current.y * 0.04, 0);
-    cam.rotation.set(-currentPointer.current.y * 0.012, Math.PI - currentPointer.current.x * 0.012, 0);
+    const tt = performance.now() / 1000;
+    const sway = f.on ? 0 : 1;
+    cam.position.set(
+      currentPointer.current.x * 0.06 + Math.sin(tt * 0.55) * 0.018 * sway,
+      currentPointer.current.y * 0.04 + Math.sin(tt * 0.41) * 0.012 * sway,
+      0,
+    );
+    cam.rotation.set(
+      -currentPointer.current.y * 0.012,
+      Math.PI - currentPointer.current.x * 0.012,
+      n.bank + Math.sin(tt * 0.33) * 0.0035 * sway,
+    );
 
     const W = size.width;
     const H = size.height;
