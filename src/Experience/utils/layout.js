@@ -21,7 +21,7 @@ export const layoutFor = (W, H) => {
       clip: { top: top + stageH + evH + 4, bottom: NAV },
     };
   }
-  const colW = Math.round(Math.min(400, Math.max(300, W * 0.29)));
+  const colW = Math.round(Math.min(430, Math.max(310, W * 0.3)));
   return {
     mode: "side",
     colW,
@@ -36,6 +36,10 @@ export const applyLayoutVars = () => {
   const L = layoutFor(W, H);
   const s = document.documentElement.style;
   document.documentElement.dataset.layout = L.mode;
+  s.setProperty("--st-x", `${L.stage.x0}px`);
+  s.setProperty("--st-y", `${L.stage.y0}px`);
+  s.setProperty("--st-w", `${L.stage.x1 - L.stage.x0}px`);
+  s.setProperty("--st-h", `${L.stage.y1 - L.stage.y0}px`);
   if (L.mode === "side") {
     s.setProperty("--col-w", `${L.colW}px`);
   } else {
