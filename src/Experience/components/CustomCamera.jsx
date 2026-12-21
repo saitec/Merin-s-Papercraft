@@ -33,16 +33,24 @@ export const stopPose = (curves, stop, W, H) => {
     return { pos, look, ox: 0, oy: 0 };
   }
   const { c, w, h, pitch = 3 } = stop.focus;
-  const { stage } = layoutFor(W, H);
+  const { stage, mode } = layoutFor(W, H);
   const sw = stage.x1 - stage.x0;
   const sh = stage.y1 - stage.y0;
   const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-  const fill = 0.86;
+  // phones: every pixel of width goes to the card so its lettering stays readable
+  const fill = mode === "stack" && W < 600 ? 1.0 : 0.86;
   let d = Math.max((h * H) / (2 * tanH * sh * fill), (w * H) / (2 * tanH * sw * fill));
   d = THREE.MathUtils.clamp(d, 0.9, 22);
   look.set(c[0], c[1], c[2]);
-  // the room is round around the origin: face the piece square-on from the room's middle
-  const n = new THREE.Vector3(-c[0], 0, -c[2]).normalize();
+  // the room is round around the origin: face the piece square-on from the room's middle,
+  // or along the piece's own facing when it stands at an angle
+  const n = stop.focus.n ? new THREE.Vector3(...stop.focus.n).normalize() : new THREE.Vector3(-c[0], 0, -c[2]).normalize();
+  // stops in one group share a framing and only drift along the card to the line they're about
+  const shift = stop.focus.shift;
+  if (shift) {
+    const right = new THREE.Vector3().crossVectors(n.clone().negate(), UP).normalize();
+    look.addScaledVector(right, shift[0]).addScaledVector(UP, shift[1]);
+  }
   const a = THREE.MathUtils.degToRad(pitch);
   pos.copy(look).addScaledVector(n, d * Math.cos(a)).addScaledVector(UP, d * Math.sin(a));
   return {
@@ -99,9 +107,15 @@ const CustomCamera = () => {
       useTourStore.getState().setArrived(true);
       return;
     }
-    // keep the slow push-in we had while reading: the glide starts from exactly what was on screen
-    n.pos.lerp(n.look, n.push);
-    n.push = 0;
+    // stepping between lines of one card: no new glide round the room, just a short drift along
+    // the card while the slow push-in carries on
+    const prevStop = STOPS[useTourStore.getState().from];
+    const beat = !!(stop.group && prevStop && prevStop.group === stop.group);
+    if (!beat) {
+      // keep the slow push-in we had while reading: the glide starts from exactly what was on screen
+      n.pos.lerp(n.look, n.push);
+      n.push = 0;
+    }
     // shortest way round the loop
     let dp = wrap(stop.p) - wrap(n.p);
     if (dp > 0.5) dp -= 1;
@@ -109,12 +123,13 @@ const CustomCamera = () => {
     const travel = n.pos.distanceTo(to.pos);
     // a hop along the same wall (three stops on one job card) is a straight push, never a
     // pull-back and return; a real trip round the room still backs off from the walls mid-glide
-    const hop = travel < 2.6 && Math.abs(dp) < 0.02;
+    const hop = beat || (travel < 2.6 && Math.abs(dp) < 0.02);
     glide.current = {
       from: { pos: n.pos.clone(), look: n.look.clone(), ox: n.ox, oy: n.oy, p: n.p },
       to: { ...to, p: n.p + dp },
       t0: performance.now(),
-      dur: hop ? 1150 : 1000 * THREE.MathUtils.clamp(0.95 + travel * 0.05 + Math.abs(dp) * 1.6, 1.0, 2.2),
+      beat,
+      dur: beat ? 900 : hop ? 1150 : 1000 * THREE.MathUtils.clamp(0.95 + travel * 0.05 + Math.abs(dp) * 1.6, 1.0, 2.2),
       pull: hop ? 0 : THREE.MathUtils.clamp(0.18 + Math.abs(dp) * 2.2 + travel * 0.012, 0.18, 0.6),
       kick: hop ? 0 : 5,
     };
@@ -250,8 +265,12 @@ const CustomCamera = () => {
     window.__probe = {
       pick(nx, ny) {
         ray.setFromCamera({ x: nx * 2 - 1, y: -(ny * 2 - 1) }, cameraRef.current);
-        const hit = ray.intersectObjects(scene.children, true)[0];
-        return hit ? { p: hit.point.toArray().map((v) => +v.toFixed(3)), name: hit.object.name } : null;
+        const hits = ray.intersectObjects(scene.children, true).filter((h) => {
+          for (let o = h.object; o; o = o.parent) if (!o.visible) return false;
+          return true;
+        });
+        const hit = hits[0];
+        return hit ? { p: hit.point.toArray().map((v) => +v.toFixed(3)), name: hit.object.name, n: hit.face && hit.face.normal.clone().transformDirection(hit.object.matrixWorld).toArray().map((v) => +v.toFixed(3)), uv: hit.uv && [+hit.uv.x.toFixed(4), +hit.uv.y.toFixed(4)], map: hit.object.material?.map?.image?.src?.split("/").pop() || hit.object.material?.name, mesh: hit.object.name || hit.object.parent?.name, local: hit.object.worldToLocal(hit.point.clone()).toArray().map((v) => +v.toFixed(3)), geo: hit.object.geometry.uuid.slice(0, 6) } : null;
       },
       go: (i) => useTourStore.getState().go(i),
       project(x, y, z) {
@@ -329,7 +348,12 @@ const CustomCamera = () => {
       }
     } else if (!f.on) {
       // reading: ease slowly toward the piece (a dolly), about 6% of the distance in a few seconds
-      n.push += (0.06 - n.push) * (1 - Math.exp(-Math.min(delta, 0.1) / 3.4));
+      // on a card you step through line by line, each line leans in a little further
+      const si = useTourStore.getState().index;
+      const st = STOPS[si];
+      let lean = 0;
+      for (let j = si - 1; st.group && j >= 0 && STOPS[j].group === st.group; j--) lean++;
+      n.push += (0.06 + lean * 0.025 - n.push) * (1 - Math.exp(-Math.min(delta, 0.1) / 3.4));
     }
 
     // bank into the turn while gliding: roll follows how fast the camera is swinging round
