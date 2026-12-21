@@ -47,6 +47,15 @@
   background: rgba(43, 36, 32, 0.25);
   transition: background 0.3s, top 0.3s, height 0.3s;
 }
+/* lines of one card sit together as one section */
+.tour-tick.is-joined { margin-left: -3px; }
+.tour-tick.is-joined::after { left: -1px; }
+.tour-beat {
+  font-size: 11px;
+  opacity: 0.6;
+  margin-left: 6px;
+  white-space: nowrap;
+}
 .tour-tick.is-past::after {
   background: rgba(43, 36, 32, 0.6);
 }

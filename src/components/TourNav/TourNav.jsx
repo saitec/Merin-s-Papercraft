@@ -100,6 +100,12 @@ const TourNav = () => {
 
   const stop = STOPS[index];
   const n = STOPS.length;
+  // stops that step through one card count as one section
+  const keys = STOPS.map((s) => s.group || s.id);
+  const sections = new Set(keys).size;
+  const section = new Set(keys.slice(0, index + 1)).size;
+  const inGroup = stop.group ? STOPS.filter((s) => s.group === stop.group) : null;
+  const beat = inGroup ? inGroup.indexOf(stop) + 1 : 0;
   const last = index === n - 1;
 
   return (
@@ -120,7 +126,7 @@ const TourNav = () => {
         {STOPS.map((s, i) => (
           <button
             key={s.id}
-            className={`tour-tick ${i === index && !free ? "is-on" : ""} ${i < index || free ? "is-past" : ""}`}
+            className={`tour-tick ${i === index && !free ? "is-on" : ""} ${i < index || free ? "is-past" : ""} ${s.group && STOPS[i - 1]?.group === s.group ? "is-joined" : ""}`}
             onClick={() => canMove() && go(i)}
             aria-label={`${i + 1}. ${s.label}`}
             title={s.label}
@@ -133,9 +139,10 @@ const TourNav = () => {
         </button>
         <div className="tour-label" aria-live="polite">
           <span className="tour-count">
-            {free ? "the end" : `${String(index + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`}
+            {free ? "the end" : `${String(section).padStart(2, "0")} / ${String(sections).padStart(2, "0")}`}
           </span>
           <span className="tour-name">{free ? "Free roam" : last ? `${stop.label} · next: free roam` : stop.label}</span>
+          {inGroup && !free ? <span className="tour-beat">{beat} of {inGroup.length}</span> : null}
         </div>
         <button className="tour-arrow" onClick={() => canMove() && (free ? go(0) : step(1))} aria-label={free ? "Start the tour again" : "Next section"}>
           ›
