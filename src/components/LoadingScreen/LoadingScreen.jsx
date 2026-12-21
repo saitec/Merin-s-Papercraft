@@ -91,7 +91,7 @@ const LoadingScreen = () => {
                 }}
               />
             </div>
-            <h1 className="title">Merin Mandanna's Papercraft World</h1>
+            <h1 className="title">Merin's corner of the internet</h1>
 
             {/* Lol don't do this this is cringe */}
             <div
@@ -156,7 +156,7 @@ const LoadingScreen = () => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Papercraft world by Andrew Woan, see credits!!
+              Built on Andrew Woan's papercraft room, see credits!!
             </a>
 
             <div className="loading-below">
