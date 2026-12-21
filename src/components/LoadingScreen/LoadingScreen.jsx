@@ -150,15 +150,6 @@ const LoadingScreen = () => {
               }}
             />
 
-            <a
-              href="https://github.com/andrewwoan/aimee-xus-papercraft-world"
-              className="credits-link"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Built on Andrew Woan's papercraft room, see credits!!
-            </a>
-
             <div className="loading-below">
               <div className="instructions">~ Swipe/Scroll to navigate ~</div>
               <div className="enter-slot">
