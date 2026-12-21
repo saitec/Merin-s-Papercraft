@@ -5,7 +5,6 @@ import { useTourStore } from "../../store/useTourStore";
 import { CLIPPINGS, DATELINE, WIRE } from "../../content/merin";
 import { STOPS } from "../../content/tour";
 import Evidence from "./Evidence";
-import Sticky from "./Sticky";
 import Confetti from "./Confetti";
 
 // "a *b* c" -> a <mark>b</mark> c  (a highlighter swipe, like a marked-up news screenshot).
@@ -156,12 +155,6 @@ const NewsLayer = () => {
           </article>
         );
       })}
-
-      {STOPS.map((st, i) =>
-        st.sticky ? (
-          <Sticky key={st.id} stop={st} show={live && arrived && i === index && !open && !free} />
-        ) : null,
-      )}
 
       <Evidence
         key={stop.id}
