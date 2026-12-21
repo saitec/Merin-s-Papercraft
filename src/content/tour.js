@@ -7,6 +7,9 @@
 //          distance for every screen size so the piece fills the free "stage" area.
 //          null = the wide establishing shot from the original camera path.
 //   clip   which clipping from merin.js to print beside it.
+//   sticky the wall's job card re-set big and crisp, pops up over it (tone = its colour);
+//          `active` highlights one line, so three stops can share one card
+//   logos  official marks shown as 3D paper stickers on the wall (public/logos)
 //   media  real-world receipts that pop up while you read: short muted b-roll from the
 //          official films, or screenshots of the news and launch pages. `href` is the source.
 
@@ -26,6 +29,7 @@ export const STOPS = [
     label: "About Merin",
     p: 0.333,
     focus: { c: [13.34, 4.44, 2.48], w: 4.2, h: 2.4, pitch: 2 },
+    logos: ["isro"],
     clip: "isro",
     media: [
       {
@@ -53,6 +57,7 @@ export const STOPS = [
     label: "Thirteen years",
     p: 0.361,
     focus: { c: [4.54, 3.63, 13.38], w: 4.2, h: 2.1, pitch: 2 },
+    logos: ["ey"],
     clip: "ey",
     media: [],
   },
@@ -61,6 +66,7 @@ export const STOPS = [
     label: "My work",
     p: 0.444,
     focus: { c: [-2.83, 4.56, 13.88], w: 6.4, h: 3.4, pitch: 2 },
+    logos: ["ey", "puma", "meta"],
     clip: "index",
     media: [],
   },
@@ -68,7 +74,17 @@ export const STOPS = [
     id: "loop",
     label: "LOOP, Salzburg",
     p: 0.5,
-    focus: { c: [-1.95, 0.41, 9.98], w: 3.2, h: 1.5, pitch: 12 },
+    focus: { c: [-1.95, 0.41, 9.98], w: 3.1, h: 1.42, pitch: 12 },
+    sticky: {
+      tone: "green",
+      title: "LOOP New Media",
+      dates: "Apr 2016 - Aug 2017",
+      lines: [
+        "Social for PUMA Motorsport with Ferrari, Mercedes, Red Bull Racing & BMW F1 + DTM teams",
+        "Content for Red Bull Media House, Salzburg (Austria)",
+      ],
+    },
+    logos: ["redbull", "ferrari", "mercedes", "bmw"],
     clip: "loop",
     media: [
       { type: "video", src: "./evidence/loop_rb_car.mp4", caption: "PUMA × Red Bull Racing reveal their 2016 F1 look", source: "PUMA", href: YT("N1MwmMj3n2U", 57) },
@@ -76,10 +92,39 @@ export const STOPS = [
     ],
   },
   {
+    id: "propah",
+    label: "PUMA: Propah Lady",
+    p: 0.5,
+    focus: { c: [-4.70, 0.88, 9.87], w: 3.3, h: 1.62, pitch: 12 },
+    sticky: {
+      tone: "pink",
+      title: "PUMA India",
+      dates: "2014 - 2021",
+      lines: ["Propah Lady: award winner", "Suede Gully: Cannes list", "En Pointe: +52% sales"],
+      active: 0,
+    },
+    logos: ["puma"],
+    clip: "propah",
+    media: [
+      { type: "video", src: "./evidence/propah_1.mp4", caption: "PUMA's Propah Lady film", source: "PUMA", href: YT("xoVhnuCzHdA", 3) },
+      { type: "image", src: "./evidence/propah_ytworks.webp", caption: "YouTube Works Awards India 2021 winners", source: "afaqs!", href: "https://www.afaqs.com/news/advertising/winners-of-youtube-works-awards-india-2021-announced" },
+      { type: "video", src: "./evidence/propah_2.mp4", caption: "Propah Lady: women who show up and play hard", source: "PUMA", href: YT("xoVhnuCzHdA", 85) },
+      { type: "image", src: "./evidence/propah_digitas.webp", caption: "The campaign, as its agency tells it", source: "Digitas India", href: "https://www.digitas.com/en-in/work/puma-india-propah-lady" },
+    ],
+  },
+  {
     id: "gully",
     label: "PUMA: Suede Gully",
     p: 0.5,
-    focus: { c: [-4.71, 0.85, 9.87], w: 2.9, h: 1.4, pitch: 12 },
+    focus: { c: [-4.70, 0.88, 9.87], w: 2.95, h: 1.44, pitch: 12 },
+    sticky: {
+      tone: "pink",
+      title: "PUMA India",
+      dates: "2014 - 2021",
+      lines: ["Propah Lady: award winner", "Suede Gully: Cannes list", "En Pointe: +52% sales"],
+      active: 1,
+    },
+    logos: ["puma"],
     clip: "gully",
     media: [
       { type: "video", src: "./evidence/gully_bmx.mp4", caption: "PUMA India's Suede Gully film, 2017", source: "PUMA", href: YT("6Twmltjg5Ks", 64) },
@@ -93,7 +138,15 @@ export const STOPS = [
     id: "enpointe",
     label: "PUMA: En Pointe",
     p: 0.5,
-    focus: { c: [-4.68, 0.87, 9.88], w: 4.6, h: 2.2, pitch: 10 },
+    focus: { c: [-4.70, 0.88, 9.87], w: 2.62, h: 1.28, pitch: 12 },
+    sticky: {
+      tone: "pink",
+      title: "PUMA India",
+      dates: "2014 - 2021",
+      lines: ["Propah Lady: award winner", "Suede Gully: Cannes list", "En Pointe: +52% sales"],
+      active: 2,
+    },
+    logos: ["puma"],
     clip: "enpointe",
     media: [
       { type: "video", src: "./evidence/enpointe_1.mp4", caption: "En Pointe with Disha Patani and Bani J, 2018", source: "PUMA", href: YT("F_CiXKRAPCQ", 22) },
@@ -101,23 +154,17 @@ export const STOPS = [
     ],
   },
   {
-    id: "propah",
-    label: "PUMA: Propah Lady",
-    p: 0.5,
-    focus: { c: [-4.69, 0.91, 9.87], w: 2.9, h: 1.4, pitch: 16 },
-    clip: "propah",
-    media: [
-      { type: "video", src: "./evidence/propah_1.mp4", caption: "PUMA's Propah Lady film", source: "PUMA", href: YT("xoVhnuCzHdA", 3) },
-      { type: "image", src: "./evidence/propah_ytworks.webp", caption: "YouTube Works Awards India 2021 winners", source: "afaqs!", href: "https://www.afaqs.com/news/advertising/winners-of-youtube-works-awards-india-2021-announced" },
-      { type: "video", src: "./evidence/propah_2.mp4", caption: "Propah Lady: women who show up and play hard", source: "PUMA", href: YT("xoVhnuCzHdA", 85) },
-      { type: "image", src: "./evidence/propah_digitas.webp", caption: "The campaign, as its agency tells it", source: "Digitas India", href: "https://www.digitas.com/en-in/work/puma-india-propah-lady" },
-    ],
-  },
-  {
     id: "client",
     label: "Meta: Client Partner",
     p: 0.556,
     focus: { c: [-9.0, 0.4, 3.56], w: 3.2, h: 2.0, pitch: 14 },
+    sticky: {
+      tone: "blue",
+      title: "Client Partner",
+      dates: "May 2021 - Jul 2025",
+      lines: ["Meta's advisor to India's top retail & eCommerce groups", "Turned a steep decline into double-digit growth"],
+    },
+    logos: ["meta"],
     clip: "meta",
     media: [
       { type: "video", src: "./evidence/capi_1.mp4", caption: "Meta's Conversions API, explained by Meta", source: "Meta for Business", href: YT("sGLWd28YUjk", 10) },
@@ -130,6 +177,18 @@ export const STOPS = [
     label: "Meta: AI Partnerships",
     p: 0.5,
     focus: { c: [-8.24, 1.11, 7.01], w: 3.8, h: 1.8, pitch: 12 },
+    sticky: {
+      tone: "rose",
+      title: "AI Partnerships @ Meta",
+      dates: "Jul 2025 - Present",
+      lines: [
+        "Helps India's startups & enterprises adopt Meta AI",
+        "Moves AI use cases from pilot to real deployment",
+        "Builds dev enablement programs & case studies",
+        "Brings partners onto Muse & the Model API",
+      ],
+    },
+    logos: ["meta", "fal"],
     clip: "api",
     media: [
       { type: "image", src: "./evidence/spark_blog.webp", caption: "Build with Muse Spark on the Meta Model API", source: "Meta for Developers", href: "https://developer.meta.com/ai/resources/blog/build-with-muse-spark/" },
@@ -155,6 +214,7 @@ export const STOPS = [
     label: "Schumi",
     p: 0.583,
     focus: { c: [-12.81, 4.28, 4.75], w: 2.4, h: 2.0, pitch: 0 },
+    logos: ["ferrari", "f1"],
     clip: "schumi",
     media: [
       { type: "video", src: "./evidence/schumi_rain.mp4", caption: "Schumacher's first win for Ferrari, Spain 1996", source: "FORMULA 1", href: YT("qG5S8T-iwUg", 28) },
