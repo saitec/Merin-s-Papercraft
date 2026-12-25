@@ -9,8 +9,8 @@ export const useTourStore = create((set, get) => ({
   index: 0,
   from: 0,
   arrived: true,
-  readerOpen: false,
   free: false,
+  canFly: true, // false when stills stand in for the 3D room
   night: false, // lamps off: the pointer is a torch
   hoops: 0, // flown through in look-around mode
   sentAt: 0, // when the visitor's note was handed over (it unfolds, folds, flies)
@@ -27,17 +27,17 @@ export const useTourStore = create((set, get) => ({
     const { index, free } = get();
     if (free) return;
     if (d > 0 && index === STOPS.length - 1) {
-      set({ free: true, arrived: true });
+      if (get().canFly) set({ free: true, arrived: true });
+      else get().go(0);
       return;
     }
     get().go(index + d);
   },
-  enterFree: () => set({ free: true, arrived: true }),
+  enterFree: () => get().canFly && set({ free: true, arrived: true, intro: false }),
   toggleNight: () => set((s) => ({ night: !s.night })),
   setHoops: (n) => set({ hoops: n }),
-  sendNote: (note) => set({ note, sentAt: performance.now() }),
+  sendNote: (note) => set(get().canFly ? { note, sentAt: performance.now() } : { note, sent: true }),
   landNote: () => set({ sentAt: 0, sent: true }),
   setArrived: (v) => set({ arrived: v }),
-  setReaderOpen: (v) => set({ readerOpen: v }),
 }));
 if (import.meta.env.DEV) window.__tour = useTourStore;
