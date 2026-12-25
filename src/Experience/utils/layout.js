@@ -7,7 +7,11 @@ export const NAV = 92; // the section navigator at the bottom
 
 export const isStacked = (W, H) => W < 760 || W / H < 0.9;
 
+// `npm run dev`, then open /?still: the bare room on a square, for taking public/stills (scripts/stills.py)
+const STILL = import.meta.env.DEV && new URLSearchParams(window.location.search).has("still");
+
 export const layoutFor = (W, H) => {
+  if (STILL) return { mode: "side", colW: 0, stage: { x0: W / 6, y0: H / 6, x1: (W * 5) / 6, y1: (H * 5) / 6 } };
   if (isStacked(W, H)) {
     const top = W < 760 ? 60 : TOP;
     const avail = H - top - NAV;

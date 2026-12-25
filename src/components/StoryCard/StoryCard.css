@@ -23,7 +23,7 @@
   position: absolute;
   top: calc(50% - 12px);
   right: 36px;
-  width: var(--col-w, 340px);
+  width: var(--col-w, clamp(330px, 34vw, 560px));
   max-height: calc(100dvh - 180px);
   overflow: auto;
   scrollbar-width: none;
@@ -99,19 +99,18 @@
 .story-dots .is-on::before { background: var(--mark); }
 
 .story-text { padding: 22px 4px 6px; }
-.story h2 {
+.shout {
   margin: 0;
-  font: 400 clamp(44px, 5.9vw, 94px)/0.9 var(--head);
+  font: 400 clamp(42px, 5vw, 88px)/0.92 var(--head);
   letter-spacing: -0.015em;
   text-wrap: balance;
   hyphens: manual;
   text-shadow: 0 2px 18px rgba(8, 3, 1, 0.6);
 }
-.story h2 mark { color: var(--mark); background: none; }
-.story h3 { margin: 14px 0 0; font: 800 20px/1.25 var(--body); text-wrap: balance; }
+.shout mark { color: var(--mark); background: none; }
 .story p {
   margin: 12px 0 0;
-  font: 600 18px/1.45 var(--body);
+  font: 600 clamp(18px, 1.45vw, 22px)/1.42 var(--body);
   text-shadow: 0 1px 10px rgba(8, 3, 1, 0.7);
 }
 .story mark { color: var(--mark); background: none; }
@@ -147,6 +146,13 @@
 .story-button:active { transform: scale(0.98); }
 
 .story-button:disabled { opacity: 0.4; cursor: default; }
+/* the button is its own progress bar until the room is open */
+.story-button.is-loading {
+  opacity: 1;
+  color: var(--cream);
+  background: linear-gradient(#a06c17 0 0) 0 0 / calc(var(--k, 0) * 100%) 100% no-repeat, rgba(255, 243, 220, 0.16);
+  transition: background-size 0.5s var(--out);
+}
 .note { margin-top: 14px; }
 .note label { display: block; margin-bottom: 6px; font: 800 17px/1.2 var(--body); }
 .note textarea {
@@ -166,23 +172,23 @@
 :focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 
 @media (max-height: 720px) {
-  :root[data-layout="side"] .story-media { aspect-ratio: 16 / 8; }
-  :root[data-layout="side"] .story h2 { font-size: clamp(36px, 3.6vw, 56px); }
+  :root[data-layout="side"] .story-media { aspect-ratio: 16 / 7; }
+  :root[data-layout="side"] .shout { font-size: clamp(36px, 3.6vw, 56px); }
 }
 
 /* reading: the words take the picture's place, so nothing needs scrolling */
 .story.is-open .story-media { display: none; }
-.story.is-open h2 { font-size: clamp(36px, 4.2vw, 68px); }
+.story.is-open .shout { font-size: clamp(36px, 4.2vw, 68px); }
 
 /* phones and tall tablets: the wall on top, the card under it */
 :root[data-layout="stack"] .story {
-  top: var(--card-top);
+  top: var(--card-top, calc(68px + (100dvh - 152px) * 0.46));
   left: 12px;
   right: 12px;
   width: auto;
   max-width: 620px;
   margin: 0 auto;
-  height: var(--card-h);
+  height: var(--card-h, calc((100dvh - 152px) * 0.54 - 16px));
   max-height: none;
   display: flex;
   flex-direction: column;
@@ -196,17 +202,17 @@
 }
 :root[data-layout="stack"] .story-media { flex: 1 1 0; min-height: 90px; aspect-ratio: auto; }
 :root[data-layout="stack"] .story-text { flex: none; padding: 14px 6px 4px; }
-:root[data-layout="stack"] .story h2 { font-size: clamp(36px, 10.4vw, 64px); }
+:root[data-layout="stack"] .shout { font-size: clamp(36px, 10.4vw, 64px); }
 :root[data-layout="stack"] .story p { margin-top: 8px; font-size: 17px; line-height: 1.38; }
 :root[data-layout="stack"] .story-button { margin-top: 10px; }
-:root[data-layout="stack"] .story.is-open h2 { font-size: 30px; }
+:root[data-layout="stack"] .story.is-open .shout { font-size: 30px; }
 :root[data-layout="stack"] .story.is-open { overflow: auto; }
 :root[data-layout="stack"] .note + .story-link { display: none; } /* Next does the same there */
 
 @media (max-height: 700px) {
   :root[data-layout="stack"] .story-media { min-height: 48px; }
   :root[data-layout="stack"] .story-text { padding-top: 8px; }
-  :root[data-layout="stack"] .story h2 { font-size: clamp(30px, 9vw, 56px); }
+  :root[data-layout="stack"] .shout { font-size: clamp(30px, 9vw, 56px); }
   :root[data-layout="stack"] .story p { margin-top: 5px; font-size: 15px; }
   :root[data-layout="stack"] .note { margin-top: 6px; }
   :root[data-layout="stack"] .note label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -216,3 +222,12 @@
   .story.is-up { animation-duration: 0.01s; animation-delay: 0s; }
 }
 :root[data-layout="stack"] .story { overflow: auto; }
+
+/* the opening is on the page before anything else, so it doesn't make an entrance */
+.story.is-first.is-up { animation: none; opacity: 1; }
+.story.is-first .shout { font-size: clamp(56px, 7.6vw, 122px); }
+.story.is-first p { font-size: clamp(19px, 1.6vw, 24px); }
+:root[data-layout="stack"] .story.is-first { justify-content: center; }
+:root[data-layout="stack"] .story.is-first .shout { font-size: clamp(44px, 15vw, 96px); }
+.no-script { position: fixed; left: 24px; bottom: 24px; color: #fff3dc; font: 600 18px/1.4 var(--body); }
+.no-script a { color: #ffc93c; }

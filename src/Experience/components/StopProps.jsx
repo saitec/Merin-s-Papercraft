@@ -93,85 +93,10 @@ const Badge = ({ k, r, pos, quat, delay, on }) => {
   );
 };
 
-// A highlighter stroke printed onto the wall card itself, over the line the story is about.
-// It draws across from the left when the camera lands and lifts away when you move on.
-const strokeTex = (() => {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 64;
-  const g = c.getContext("2d");
-  // white is "no change" under the multiply blend, so the stroke sits on white paper
-  g.fillStyle = "#fff";
-  g.fillRect(0, 0, 512, 64);
-  g.fillStyle = "rgb(255, 236, 128)";
-  // a marker stroke: slightly uneven top and bottom, rounded ends
-  g.beginPath();
-  g.moveTo(10, 14);
-  for (let x = 10; x <= 502; x += 24) g.lineTo(x, 9 + Math.sin(x * 0.05) * 3);
-  g.quadraticCurveTo(512, 32, 500, 56);
-  for (let x = 500; x >= 10; x -= 24) g.lineTo(x, 55 + Math.sin(x * 0.07 + 1) * 3);
-  g.quadraticCurveTo(0, 32, 10, 14);
-  g.fill();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-
-const Stroke = ({ stop, on }) => {
-  const ref = useRef();
-  const mat = useRef();
-  const st = useRef({ k: 0, t: 0 });
-  const { c, n: nn } = stop.focus;
-  const [u0, u1, v, h] = stop.mark;
-  const geo = useMemo(() => {
-    const n = new THREE.Vector3(...nn).normalize();
-    const right = new THREE.Vector3().crossVectors(n.clone().negate(), UP).normalize();
-    const m = new THREE.Matrix4().makeBasis(right, UP, n);
-    const pos = new THREE.Vector3(...c).addScaledVector(right, u0).addScaledVector(UP, v).addScaledVector(n, 0.012);
-    return { pos, quat: new THREE.Quaternion().setFromRotationMatrix(m), w: u1 - u0 };
-  }, [c, nn, u0, u1, v]);
-
-  useFrame((_, dt) => {
-    const s = st.current;
-    s.t = on ? s.t + dt : 0;
-    const target = on && s.t > 0.35 ? 1 : 0;
-    s.k += (target - s.k) * (1 - Math.exp(-dt / (on ? 0.16 : 0.08)));
-    if (ref.current) {
-      ref.current.scale.x = Math.max(0.0001, s.k);
-      ref.current.visible = s.k > 0.002;
-    }
-  });
-
-  return (
-    <group position={geo.pos} quaternion={geo.quat}>
-      <group ref={ref} visible={false}>
-        <mesh position={[geo.w / 2, 0, 0]} renderOrder={39}>
-          <planeGeometry args={[geo.w, h]} />
-          {/* multiplied onto the card, like real highlighter ink: the paper turns yellow, the
-              printed letters stay dark */}
-          <meshBasicMaterial
-            ref={mat}
-            map={strokeTex}
-            depthWrite={false}
-            blending={THREE.CustomBlending}
-            blendEquation={THREE.AddEquation}
-            blendSrc={THREE.DstColorFactor}
-            blendDst={THREE.ZeroFactor}
-            blendSrcAlpha={THREE.ZeroFactor}
-            blendDstAlpha={THREE.OneFactor}
-            userData={{ unlit: true }}
-          />
-        </mesh>
-      </group>
-    </group>
-  );
-};
-
 const StopProps = () => {
   const index = useTourStore((s) => s.index);
   const arrived = useTourStore((s) => s.arrived);
   const free = useTourStore((s) => s.free);
-  const on = arrived && !free;
   // on a phone the stage is short: pin the badges onto the card's top corner instead of above it
   const narrow = useThree((s) => s.size.width < 600 && s.size.height > s.size.width);
 
@@ -190,7 +115,7 @@ const StopProps = () => {
           const x = w * 0.5 - r * (narrow ? 1.6 : 1.15) - i * r * 2.25;
           const pos = new THREE.Vector3(...c)
             .addScaledVector(right, x)
-            .addScaledVector(UP, narrow ? h * 0.5 + r * 0.3 : h * 0.5 + r * 0.5)
+            .addScaledVector(UP, narrow ? h * 0.5 + r * 0.85 : h * 0.5 + r * 0.5)
             .addScaledVector(n, 0.16 + (x * x) / 26); // the wall curves round, so the outer ones stand further off it
           return { k, r, pos, quat, i };
         });
@@ -208,7 +133,6 @@ const StopProps = () => {
           <Badge key={`${stop.id}-${b.k}`} {...b} delay={0.45 + b.i * 0.16} on={!free && here(si) && (arrived || (!!stop.group && STOPS[from]?.group === stop.group))} />
         )),
       )}
-      {STOPS.map((stop, si) => (stop.mark ? <Stroke key={`${stop.id}-mark`} stop={stop} on={on && index === si} /> : null))}
     </group>
   );
 };

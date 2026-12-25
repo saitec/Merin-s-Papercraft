@@ -8,15 +8,13 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "gen:models": "node scripts/process_models.js \"./raw_assets\" \"./src/Experience/models\" \"./public/models\"",
+    "room": "node scripts/pack-room.mjs",
     "build:artifact": "node scripts/build-artifact.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
-    "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
     "gsap": "^3.14.2",
-    "lenis": "^1.3.17",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "three": "^0.182.0",

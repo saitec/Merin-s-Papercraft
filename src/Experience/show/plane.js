@@ -10,7 +10,7 @@ const L = 0.7;
 const KEEL = 0.12;
 const T8 = Math.tan(Math.PI / 8);
 
-const SAMPLE = ["Hi, I'm Merin", "Follow me"];
+const SAMPLE = ["Come on in", "and follow me"]; // the same words as the letter in index.html
 const airmail = () => {
   const cv = document.createElement("canvas");
   cv.width = 720;

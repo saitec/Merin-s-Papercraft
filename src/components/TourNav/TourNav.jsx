@@ -9,7 +9,7 @@ import { CHAPTERS, SECTIONS, STOPS, sectionOf } from "../../content/tour";
 
 const canMove = () => {
   const ex = useExperienceStore.getState();
-  return ex.isExperienceReady && !ex.isInfoPanelOpen && !useTourStore.getState().readerOpen && !useTourStore.getState().sentAt;
+  return ex.isExperienceReady && !ex.isInfoPanelOpen && !useTourStore.getState().sentAt;
 };
 // while you fly, the plane has the pointer (show/Show.jsx)
 const touring = () => !useTourStore.getState().free;
@@ -22,6 +22,8 @@ const TourNav = () => {
   const step = useTourStore((s) => s.step);
   const go = useTourStore((s) => s.go);
   const live = useExperienceStore((s) => s.isExperienceReady && !s.isInfoPanelOpen);
+  // the list of stops closes by itself once you are somewhere else
+  const [sheetAt, setSheetAt] = useState(null);
 
   useEffect(() => {
     if (free) document.documentElement.dataset.free = "1";
@@ -75,6 +77,9 @@ const TourNav = () => {
     const onKey = (e) => {
       if (e.target.closest?.("input, textarea") || !touring()) return;
       const k = e.key;
+      if (k === "Escape") setSheetAt(null);
+      // space on a button presses that button
+      if (k === " " && e.target.closest?.("button, a")) return;
       if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(k)) {
         e.preventDefault();
         if (canMove()) useTourStore.getState().step(1);
@@ -102,8 +107,9 @@ const TourNav = () => {
     };
   }, []);
 
-  const [sheet, setSheet] = useState(false);
-  useEffect(() => setSheet(false), [index, free]);
+  const sheet = sheetAt === index && !free;
+  const setSheet = (open) => setSheetAt(open ? index : null);
+  const canFly = useTourStore((s) => s.canFly);
 
   const stop = STOPS[index];
   const last = index === STOPS.length - 1;
@@ -111,7 +117,7 @@ const TourNav = () => {
   const here = sectionOf(index);
   const chapter = CHAPTERS.find((c) => c.id === stop.chapter);
   const beats = stop.group ? STOPS.filter((x) => x.group === stop.group) : null;
-  const upNext = last ? "Fly the plane" : beats && STOPS[index + 1].group === stop.group ? `PUMA, ${beats.indexOf(stop) + 2} of ${beats.length}` : STOPS[index + 1].label;
+  const upNext = last ? (canFly ? "Fly the plane" : "Start again") : beats && STOPS[index + 1].group === stop.group ? `PUMA, ${beats.indexOf(stop) + 2} of ${beats.length}` : STOPS[index + 1].label;
   const jump = (i) => canMove() && go(i);
 
   return (
@@ -143,7 +149,11 @@ const TourNav = () => {
         </>
       )}
 
-      <nav className={`tour-nav ${live && !flying ? "is-live" : ""}`} aria-label="Tour">
+      <p className="sr" aria-live="polite">
+        {live && (free ? "Flying the plane" : `${stop.label}, stop ${here + 1} of ${SECTIONS.length}`)}
+      </p>
+
+      <nav inert={!live || flying} className={`tour-nav ${live && !flying ? "is-live" : ""}`} aria-label="Tour">
         {free ? (
           <p className="tour-help">
             <span className="for-mouse">{hoops === 5 ? "All five hoops! Click a sign to land there" : "Steer with the mouse, click to roll"}</span>

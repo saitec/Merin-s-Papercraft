@@ -6,6 +6,7 @@ import { view } from "./view";
 import { useTourStore } from "../../store/useTourStore";
 import { STOPS } from "../../content/tour";
 import { useExperienceStore } from "../../store/useExperienceStore";
+import { useRoomStore } from "../../store/useRoomStore";
 
 // The camera and the lamps. Every picture is drawn several times: each time the lens, the lamps
 // and the pixel grid move a little, and the results are averaged. That one honest method gives
@@ -22,7 +23,7 @@ const SPOT = new THREE.Color(0xffedd6);
 const TORCH = new THREE.Vector3();
 const ROOM = 11.6; // lamps stay inside the round room
 
-const G = 1.32471795724474602596;
+const G = 1.324717957244746;
 const r2 = (i, k) => {
   const s = k * 0.381966;
   return [(0.5 + s + i / G) % 1, (0.5 + s * 1.7 + i / (G * G)) % 1];
@@ -120,16 +121,15 @@ const Realism = () => {
 
   const st = useRef({ n: 0, i: 0, w: 0, h: 0, ms: 16, slow: 0, scale: 1, S: 4, eye: new THREE.Vector3(), quat: new THREE.Quaternion(), look: null, d: 5 });
 
-  // hang the lamps, and swap every flat material for lit card
+  // hang the lamps; as each part of the room arrives, swap its flat materials for lit card
   useEffect(() => {
-    if (!ready) return;
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = THREE.PCFShadowMap;
     gl.toneMapping = THREE.NoToneMapping;
     E.qs.add(E.mesh);
     scene.add(E.ambient, E.moon, E.fire, E.spark, ...E.lamps, ...E.lamps.map((l) => l.target));
     const made = new Map();
-    const relight = () =>
+    const relight = () => {
       scene.traverse((o) => {
         const src = o.material;
         if (!o.isMesh || !src?.isMeshBasicMaterial || src.userData.unlit) return;
@@ -141,17 +141,18 @@ const Realism = () => {
         o.castShadow = o.receiveShadow = !src.transparent;
         o.receiveShadow = !o.userData.noShade;
       });
+      st.current.glow = [...made.values()].filter((m) => m.userData.glow);
+      st.current.n = 0;
+    };
     relight();
-    st.current.glow = [...made.values()].filter((m) => m.userData.glow);
-    st.current.relight = relight;
-    st.current.on = true;
+    view.relight = relight;
     if (import.meta.env.DEV) window.__realism = { E, st: st.current, scene, gl };
     return () => {
-      st.current.on = false;
+      view.relight = null;
       scene.remove(E.ambient, E.moon, E.fire, E.spark, ...E.lamps, ...E.lamps.map((l) => l.target));
       made.forEach((m) => m.dispose());
     };
-  }, [ready, E, gl, scene, paper]);
+  }, [E, gl, scene, paper]);
 
   // how many pixels to draw: sharp on a good computer, lighter on a phone, and it gives way if frames run late
   useEffect(() => {
@@ -169,17 +170,24 @@ const Realism = () => {
 
   useFrame((_, delta) => {
     const s = st.current;
-    if (!s.on) {
-      gl.setRenderTarget(null);
-      gl.render(scene, camera);
-      return;
-    }
+    if (!ready) return;
+    s.tick = (s.tick || 0) + 1;
+    const ex = useExperienceStore.getState();
+    if (s.tick === 4 && !ex.isExperienceReady) ex.setIsExperienceReady(true);
+    // behind the newspaper the picture stands still; left alone for a while, it draws half as often
+    if (ex.isInfoPanelOpen) return;
+    const now = performance.now();
+    const quiet = s.still > 3 && !view.busy && !view.words && now - view.steerAt > 15000;
+    if (quiet && s.tick & 1) return;
     // hold the frame rate: fewer samples first, then fewer pixels. Give them back when there is room,
     // waiting longer each time that turns out to be too much. (Before drawing, so a resize never flashes.)
-    if (delta < 0.25) s.ms += (delta * 1000 - s.ms) * 0.05;
+    if (delta < 0.25 && !quiet) s.ms += (delta * 1000 - s.ms) * 0.05;
     if (++s.slow > 45) {
       s.slow = 0;
       const top = phone ? 2 : 4;
+      // a chip that can't keep up even at its lightest gets pictures instead
+      s.lost = s.ms > 85 && s.S <= 2 && s.scale < 0.65 ? (s.lost || 0) + 1 : 0;
+      if (s.lost > 4) return useRoomStore.getState().useStills();
       if (s.ms > 24 && s.S > 2) s.S--;
       else if (s.ms > 28 && s.scale > 0.6) {
         s.scale *= 0.85;
@@ -269,9 +277,10 @@ const Realism = () => {
     }
     s.aim = s.aim ? s.aim.lerp(aimed, 0.2) : aimed.clone();
     // how quickly the average may forget: fast while the light itself is changing
-    uStill.value = view.busy || s.still < 1.6 ? 0 : 1;
+    const busy = view.busy || view.words;
+    uStill.value = busy || s.still < 1.6 ? 0 : 1;
     const swift = dawn < 1 || s.aim.distanceTo(aimed) > 0.02 || (nk > 0.01 && nk < 0.99);
-    const floor = moved ? 0 : swift ? 1 / 8 : view.busy || s.still < 2 || nk > 0.5 ? 1 / 18 : 1 / 96;
+    const floor = moved ? 0 : swift ? 1 / 8 : busy || s.still < 2 || nk > 0.5 ? 1 / 18 : 1 / 96;
     // focus pull: the lens opens as the camera comes to rest
     s.open = (s.open || 0) + ((moved || view.free ? 0 : 1) - (s.open || 0)) * (moved ? 0.3 : 0.05);
 
@@ -284,7 +293,7 @@ const Realism = () => {
     s.focus = s.focus ? s.focus + (want - s.focus) * 0.12 : want;
     const focus = s.focus;
     const ap = focus * 0.0125 * s.open;
-    const S = s.still > 4 ? Math.max(1, s.S >> 1) : s.S;
+    const S = s.still < 2.5 ? s.S : busy ? Math.max(1, s.S >> 1) : 1;
 
     for (let j = 0; j < S; j++) {
       const i = moved ? j : s.i++;
@@ -350,7 +359,7 @@ const Realism = () => {
       U.b.value = E.one.texture;
       // for the first moments badges are still folding up, so forget quickly; then settle
       // a moving piece is nearly all new each frame, however few samples that frame has
-      U.fresh.value = view.busy || moved ? 1 - Math.pow(0.22, 1 / S) : 0.14;
+      U.fresh.value = busy || moved ? 1 - Math.pow(0.22, 1 / S) : 0.14;
       U.k.value = Math.max(1 / (s.n + 1), floor);
       E.mesh.material = E.add;
       gl.setRenderTarget(E.B);

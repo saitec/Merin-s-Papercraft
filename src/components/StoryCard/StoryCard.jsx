@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./StoryCard.css";
 import { useExperienceStore } from "../../store/useExperienceStore";
 import { useTourStore } from "../../store/useTourStore";
+import { useRoomStore } from "../../store/useRoomStore";
 import { CLIPPINGS, LINKEDIN } from "../../content/merin";
 import { STOPS } from "../../content/tour";
 import { Ink } from "./Ink";
@@ -9,6 +10,7 @@ import { Ink } from "./Ink";
 // One card per stop: the real footage on top, the story under it. Nothing else on that side.
 
 const HOLD = 5600; // ms each clip or page stays up
+const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const byId = Object.fromEntries(CLIPPINGS.map((c) => [c.id, c]));
 
 // real clips and pages from the stop, or the story's own picture when it has none
@@ -26,7 +28,7 @@ const Media = ({ media, img, live }) => {
   return (
     <div className="story-media">
       {m.type === "video" ? (
-        <video key={m.src} src={m.src} poster={m.src.replace(/\.mp4$/, "_poster.webp")} muted autoPlay loop playsInline preload="auto" aria-label={m.caption} />
+        <video key={m.src} src={m.src} poster={m.src.replace(/\.mp4$/, "_poster.webp")} muted autoPlay={!CALM} controls={CALM} loop playsInline preload="auto" aria-label={m.caption} />
       ) : (
         <img key={m.src} className="is-page" src={m.src} alt={m.caption} draggable="false" />
       )}
@@ -91,36 +93,39 @@ const Note = () => {
 const StoryCard = () => {
   const index = useTourStore((s) => s.index);
   const free = useTourStore((s) => s.free);
-  const flying = useTourStore((s) => !!s.sentAt || s.intro);
+  const flying = useTourStore((s) => !!s.sentAt);
+  const canFly = useTourStore((s) => s.canFly);
   const step = useTourStore((s) => s.step);
   const enterFree = useTourStore((s) => s.enterFree);
-  const setReaderOpen = useTourStore((s) => s.setReaderOpen);
-  const live = useExperienceStore((s) => s.isExperienceReady && !s.isInfoPanelOpen);
+  const ready = useExperienceStore((s) => s.isExperienceReady);
+  const reading = useExperienceStore((s) => s.isInfoPanelOpen);
+  const progress = useRoomStore((s) => s.progress());
   const [more, setMore] = useState(null);
   const stop = STOPS[index];
   const c = byId[stop.clip];
   const open = more === stop.id;
+  const up = !free && !flying && !reading;
+  const Shout = c.start ? "h1" : "h2";
 
-  useEffect(() => {
-    setReaderOpen(false);
-  }, [index, setReaderOpen]);
+  const start = () => {
+    step(1);
+    // this button is about to leave: hand the keyboard to Next
+    requestAnimationFrame(() => document.querySelector(".tour-next")?.focus({ preventScroll: true }));
+  };
 
   return (
     <div className="story-layer">
-      <article key={stop.id} className={`story ${live && !free && !flying ? "is-up" : ""} ${open ? "is-open" : ""}`} aria-hidden={!live || free || flying}>
-        {!c.end && <Media media={stop.media} img={c.img} live={live && !free} />}
+      <article key={stop.id} className={`story ${c.start ? "is-first" : ""} ${up ? "is-up" : ""} ${open ? "is-open" : ""}`} inert={!up}>
+        {!c.end && !c.start && <Media media={stop.media} img={c.img} live={up} />}
         <div className="story-text">
-          <h2>
+          <Shout className="shout">
             <Ink text={c.shout} />
-          </h2>
-          {open && <h3>{c.headline}</h3>}
-          {(open || c.start || c.end) && (
-            <p>
-              <Ink text={c.dek} />
-            </p>
-          )}
-          {open && <p className="story-more">{c.body}</p>}
-          {!c.start && !c.end && (
+          </Shout>
+          <p>
+            <Ink text={(!canFly && c.flat) || c.dek} />
+          </p>
+          {open && <p>{c.body}</p>}
+          {c.body && (
             <button className="story-link" onClick={() => setMore(open ? null : stop.id)} aria-expanded={open}>
               {open ? "Show less" : "Read more"}
             </button>
@@ -131,12 +136,12 @@ const StoryCard = () => {
             </a>
           )}
           {c.start && (
-            <button className="story-button" onClick={() => step(1)}>
-              Show me around
+            <button className={`story-button ${ready ? "" : "is-loading"}`} style={{ "--k": progress }} disabled={!ready} onClick={start}>
+              {ready ? "Show me around" : "Opening the room"}
             </button>
           )}
           {c.end && <Note />}
-          {c.end && (
+          {c.end && canFly && (
             <button className="story-link" onClick={enterFree}>
               Fly the plane yourself
             </button>

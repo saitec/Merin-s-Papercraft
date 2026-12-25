@@ -11,6 +11,10 @@ export const view = {
   shake: 0, // a knock, dies away on its own
   stir: -1e9, // when something was last poked
   busy: false, // something in frame is moving quickly
+  cards: {}, // the job cards that spring up in summer
+  words: false, // the letters are standing up
+  relight: null, // turn whatever was just added into lit card (Realism.jsx)
+  opened: false, // the letter has already had its moment
   px: 0, // pointer, -1..1
   py: 0,
   touch: false,

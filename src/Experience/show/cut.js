@@ -87,6 +87,9 @@ export const ease = (t) => {
 // make an entrance: up huge in the middle of the card, hold, then hop aside to where it lives.
 // from and to are [x, y, scale]
 export const entrance = (o, t, from, to, hold = 1.1, z = 0.06) => {
+  // it shows itself off, but never so big that you can't read what is behind it
+  from = [from[0], from[1], to[2] + (from[2] - to[2]) * 0.5];
+  hold *= 0.6;
   const k = ease((t - hold) / 0.65);
   const up = t < hold ? spring(t * 1.3) : 1;
   o.visible = up > 0.02;

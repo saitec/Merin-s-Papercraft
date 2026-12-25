@@ -11,8 +11,6 @@
 //   clip   which story from merin.js to print beside it.
 //   group  stops on one wall card share a group: the camera stays on the card and only
 //          drifts by focus.shift (world units, [right, up]) as you step through them
-//   mark   a highlighter stroke on the card itself, in world units from the focus centre
-//          along the card (needs focus.n): [left, right, up, height]
 //   logos  official marks shown as 3D paper stickers on the wall (public/logos)
 //   media  real-world receipts that pop up while you read: short muted b-roll from the
 //          official films, or screenshots of the news and launch pages. `href` is the source.
@@ -108,7 +106,6 @@ export const STOPS = [
     p: 0.5,
     group: "puma",
     focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, shift: [0, 0.01] },
-    mark: [-1.33, -0.02, 0.05, 0.11],
     logos: ["puma"],
     clip: "propah",
     media: [
@@ -125,7 +122,6 @@ export const STOPS = [
     p: 0.5,
     group: "puma",
     focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, lean: 0.03, shift: [-0.03, -0.015] },
-    mark: [-1.31, -0.11, -0.05, 0.105],
     clip: "gully",
     media: [
       { type: "video", src: "./evidence/gully_bmx.mp4", caption: "PUMA India's Suede Gully film, 2017", source: "PUMA", href: YT("6Twmltjg5Ks", 64) },
@@ -142,7 +138,6 @@ export const STOPS = [
     p: 0.5,
     group: "puma",
     focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, lean: 0.06, shift: [-0.06, -0.035] },
-    mark: [-1.30, -0.24, -0.167, 0.105],
     clip: "enpointe",
     media: [
       { type: "video", src: "./evidence/enpointe_1.mp4", caption: "En Pointe with Disha Patani and Bani J, 2018", source: "PUMA", href: YT("F_CiXKRAPCQ", 22) },

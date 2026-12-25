@@ -15,14 +15,15 @@ import { makeBits, makeDarts } from "./toss";
 // is yours to fly, and at the end it carries your note out through the moon gate.
 
 const UP = new THREE.Vector3(0, 1, 0);
-export const INTRO = 5.2; // seconds: lamp on, fold, take-off
-const FOLD = [1.5, 3.7];
-export const SEND = { fold: [2.1, 3.7], fly: 3.8, end: 8.8 }; // the note: read it, fold it, off it goes
+const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const INTRO = 4.4; // seconds: the letter, the fold, take-off
+const FOLD = [0.9, 2.9];
+const SEND = { fold: [2.1, 3.7], fly: 3.8, end: 8.8 }; // the note: read it, fold it, off it goes
 const FLY = { speed: 2.5, rim: 7.4, low: 1.5, high: 5.3 };
 const MOON = new THREE.Vector3(-9.6, 3.1, -9.6);
 
 // where the plane waits at each stop, in card widths from the card's middle
-const PERCH = { front: [0.36, 0.33], about: [0.1, 0.33], favs: [-0.3, 0.32], years: [-0.44, -0.34], mywork: [-0.32, 0.0], loop: [-0.4, 0.34], puma: [-0.36, 0.33], ai: [-0.36, 0.33], client: [-0.36, 0.36], launches: [-0.42, -0.3], schumi: [0.56, 0.14], classifieds: [0.12, 0.2], goodbye: [0.02, 0.2] };
+const PERCH = { front: [0.36, 0.33], about: [-0.36, 0.33], favs: [-0.3, 0.32], years: [-0.44, -0.34], mywork: [-0.42, 0.3], loop: [-0.4, 0.34], puma: [-0.36, 0.33], ai: [-0.36, 0.33], client: [-0.36, 0.36], launches: [-0.42, -0.3], schumi: [0.56, 0.14], classifieds: [0.16, 0.3], goodbye: [0.26, 0.26] };
 
 const hoop = (i) => {
   const g = group();
@@ -139,7 +140,7 @@ const Show = () => {
         bounce: !!poke || moving,
         onHit: () => {
           view.stir = performance.now();
-          poke?.();
+          poke?.(hit.point);
           toss.bits.burst(hit.point.clone().addScaledVector(ray.ray.direction, -0.1), poke ? 22 : 9, poke ? 1.8 : 1.1, size);
         },
       });
@@ -200,15 +201,16 @@ const Show = () => {
     const now = performance.now() / 1000;
     const dt = Math.min(delta, 0.05);
     if (!ex.isExperienceReady) return;
-    if (!s.t0) s.t0 = now;
+    if (!s.t0) s.t0 = view.opened || CALM ? now - 60 : now; // after a rebuild there is no second opening
+    view.opened = true;
     const T = now - s.t0;
     const mesh = P.mesh;
     view.focus = 0;
     if (tour.intro && (T > FOLD[1] + 0.2 || tour.index || tour.free)) useTourStore.setState({ intro: false });
     let busy = false;
 
-    // ---- the opening: a lamp flickers on over a sheet of paper
-    view.dawn = T < 0.55 ? 0 : T < 0.68 ? 0.5 : T < 0.86 ? 0.04 : T < 0.94 ? 0.7 : T < 1.1 ? 0.2 : Math.min(1, 0.6 + (T - 1.1) * 0.8);
+    // ---- the opening: the page's own letter hands over to this one under the same lamp
+    view.dawn = Math.min(1, 0.8 + T * 0.1);
     if (tour.index !== 0 && T < 3) view.dawn = 1;
 
     // ---- the paper moments

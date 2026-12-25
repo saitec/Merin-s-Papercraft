@@ -12,6 +12,7 @@ export const CLIPPINGS = [
     shout: "Hi, I'm *Merin*",
     headline: "Hi, I'm Merin",
     dek: "I work on *AI partnerships at Meta*. This is my room. Follow the plane, or throw your own: tap anywhere.",
+    flat: "I work on *AI partnerships at Meta*. This is my room. Come in and look around.", // when there is no 3D
     start: true,
   },
   {
@@ -81,15 +82,15 @@ export const CLIPPINGS = [
     id: "api", img: "./news/stage.webp",
     shout: "The Model API *is open*",
     headline: "Meta Model API opens to the world",
-    dek: "Muse Spark, Muse Image, Muse Voice Transcribe, SAM 3.1 and more, with *Cursor, Cognition, Cline, Vercel, OpenRouter, OpenCode, fal and Cloudflare* on board.",
-    body: "Merin now works on AI Partnerships at Meta, helping companies across India adopt Meta's AI and move use cases from pilot to real deployment.",
+    dek: "Muse Spark, Muse Image, Muse Voice Transcribe, SAM 3.1 and more, all open to build on, with *eight partners* on board.",
+    body: "The eight are Cursor, Cognition, Cline, Vercel, OpenRouter, OpenCode, fal and Cloudflare. Merin now works on AI Partnerships at Meta, helping companies across India adopt Meta's AI and move use cases from pilot to real deployment.",
   },
   {
     id: "india", img: "./news/india.webp",
     shout: "Muse lands *in India*",
     headline: "Muse lands in India with 19 partners",
-    dek: "Zomato, Swiggy, Blinkit, Instamart, bigbasket, MakeMyTrip, BookMyShow, Urban Company, Practo and more, *live on day one*.",
-    body: "Meta's personal AI agent arrived with ixigo, Paytm Travel, District, Aditya Birla Lifestyle Brands, Uber Parcel, Curefit, Orange Health Labs, Ultrahuman and Woohoo Gifting too.",
+    dek: "Zomato, Swiggy, Blinkit, MakeMyTrip, BookMyShow, Practo and more, *live on day one*.",
+    body: "Meta's personal AI agent arrived with Instamart, bigbasket, Urban Company, ixigo, Paytm Travel, District, Aditya Birla Lifestyle Brands, Uber Parcel, Curefit, Orange Health Labs, Ultrahuman and Woohoo Gifting too.",
   },
   {
     id: "schumi", img: "./news/schumi.webp",

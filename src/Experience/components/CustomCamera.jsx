@@ -1,7 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import React, { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
-import { PerspectiveCamera } from "@react-three/drei";
 import { useCurveProgressStore } from "../../store/useCurveProgressStore";
 import { useExperienceStore } from "../../store/useExperienceStore";
 import { useTourStore } from "../../store/useTourStore";
@@ -25,7 +24,7 @@ const curvePose = (curves, p, pos, look) => {
 };
 
 // Where the camera should sit to read `stop` on a W x H screen.
-export const stopPose = (curves, stop, W, H) => {
+const stopPose = (curves, stop, W, H) => {
   const pos = new THREE.Vector3();
   const look = new THREE.Vector3();
   if (!stop.focus) {
@@ -65,12 +64,20 @@ export const stopPose = (curves, stop, W, H) => {
 const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const CustomCamera = () => {
-  const { scene, size } = useThree();
+  const { scene, size, set } = useThree();
   const curves = useCurveProgressStore((state) => state.curves);
   const isInfoPanelOpen = useExperienceStore((state) => state.isInfoPanelOpen);
 
   const cameraGroupRef = useRef();
   const cameraRef = useRef();
+
+  useLayoutEffect(() => {
+    set({ camera: cameraRef.current });
+  }, [set]);
+  useLayoutEffect(() => {
+    cameraRef.current.aspect = size.width / size.height;
+    cameraRef.current.updateProjectionMatrix();
+  }, [size.width, size.height]);
 
   // what is on screen right now, and the glide in progress
   const now = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), ox: 0, oy: 0, p: 0, bank: 0, yaw: 0, since: 0 });
@@ -96,7 +103,7 @@ const CustomCamera = () => {
     const stop = STOPS[index];
     const to = stopPose(curves, stop, window.innerWidth, window.innerHeight);
     const n = now.current;
-    if (instant || !ready.current) {
+    if (instant || CALM || !ready.current) {
       n.pos.copy(to.pos);
       n.look.copy(to.look);
       n.ox = to.ox;
@@ -145,6 +152,8 @@ const CustomCamera = () => {
       if (!st.sentAt && prev.sentAt && st.index === prev.index) startGlide(st.index);
       if (st.index !== prev.index || (prev.free && !st.free)) startGlide(st.index);
     });
+    // startGlide only reads refs and the curves
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curves]);
 
   // refit when the window changes shape
@@ -158,6 +167,7 @@ const CustomCamera = () => {
     } else {
       startGlide(useTourStore.getState().index, true);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.width, size.height]);
 
   // dev-only probe for picking wall points from headless captures
@@ -306,7 +316,7 @@ const CustomCamera = () => {
 
   return (
     <group ref={cameraGroupRef}>
-      <PerspectiveCamera makeDefault fov={FOV} near={0.1} far={200} ref={cameraRef} />
+      <perspectiveCamera fov={FOV} near={0.1} far={200} ref={cameraRef} />
     </group>
   );
 };

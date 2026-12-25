@@ -41,7 +41,7 @@ This is Merin's portfolio: a papercraft room lit like a stage. A letter folds it
 | | |
 |---|---|
 | ![The letter](docs/screenshots/00-letter.jpg) | ![Hello](docs/screenshots/01-hello.jpg) |
-| **✉️ The letter.** "Hi, I'm Merin" unfolds, folds into a plane, and takes off. | **👋 Hello.** Press the yellow button, scroll, swipe or use the arrow keys. |
+| **✉️ The letter.** "Come on in, and follow me" is on the page at once. When the room is ready it folds into a plane and takes off. | **👋 Hello.** Press the yellow button, scroll, swipe or use the arrow keys. |
 | ![Launches](docs/screenshots/02-launches.jpg) | ![PUMA](docs/screenshots/03-puma.jpg) |
 | **🎆 Launches.** Nineteen paper lanterns, one per Muse India launch partner, then paper fireworks. | **👟 PUMA.** One stop, three steps: the camera stays on the card and leans closer each time. |
 | ![Throwing](docs/screenshots/04-throw.jpg) | ![Torch](docs/screenshots/05-torch.jpg) |
@@ -82,12 +82,14 @@ This is Merin's portfolio: a papercraft room lit like a stage. A letter folds it
 
 - 🔦 **One spotlight.** The room is nearly dark. One warm lamp swings to whatever matters and everything else falls away, so there's only ever one thing to look at.
 - 🧻 **Real light on real paper.** Each picture is drawn many times with the lens and the lamps moved a hair each time, then averaged. That gives soft shadows, focus and clean edges the way a camera does. It sharpens while you read and lightens its work on slower machines.
-- 🅰️ **Huge words, few of them.** Three to five words per stop, set in Amara Black. The full story waits behind **Read more**.
+- 🅰️ **Huge words, few of them.** Three to five words per stop, set in Amara Black, with one plain sentence under them. The full story waits behind **Read more**.
+- ✂️ **Words cut from paper.** The lines on the walls are real 3D letters that stand up one by one when the lamp reaches them, so they stay sharp at any size. Throw a plane at them and they topple, then get back up.
 - 🧭 **Five chapters and one button.** Hello, About, Work, Launches, Say hi, and a yellow button that always names what comes next.
 - 🎭 **A paper moment at every stop.** A rocket on folded smoke, bunting for the thirteen years, a race car, a sneaker, sales stacking up, a gold cup, a bar of code, lanterns, a light bulb.
 - 🎊 **One bag of paper scraps.** Fireworks, hits, the plane's wake and a fast flick of the pointer all draw from the same pool of 900 scraps (420 on phones). Rockets climb and burst, some scraps pop again into smaller ones, and when nothing is in the air it all goes to sleep.
 - 🎥 **A camera that never doubles back.** The stops follow the walk round the room. PUMA is one stop with three steps.
 - 🏷️ **The right logos.** PUMA, Meta, EY, Red Bull, Ferrari, Mercedes-Benz, BMW, Formula 1, ISRO and fal stand up as cut-paper badges with their own marks (`StopProps.jsx`, `public/logos/`). Throw a plane at one and it spins. LOOP New Media has no official logo to use, so it's plain type.
+- 🛟 **It keeps going.** The words load first and the room arrives a quarter at a time. If a file fails it tries again. If the graphics chip drops the page, the room rebuilds itself where you were. A computer that can't draw 3D gets a picture of every stop and the same tour.
 - 🎞️ **Real footage.** The photo beside each stop plays short muted clips from the official films and screenshots of the news pages. Its label opens the source.
 
 ```
@@ -115,9 +117,10 @@ Open the address it prints (usually http://localhost:5173), wait for the letter 
 | `npm run build` | 📦 Production build into `dist/`, for any static host |
 | `npm run preview` | 👀 Serves `dist/` so you can check the build |
 | `npm run build:artifact` | 🤖 Build for a Claude artifact into `dist-artifact/` (see §8) |
+| `npm run room` | 🧊 Packs the 3D models again after you change one (§7) |
 | `npm run lint` | 🧹 Checks the code for mistakes |
 
-> 💡 The 3D runs on WebGL, so use a normal desktop browser (Chrome, Safari, Edge, Firefox). Some built-in preview panes in editors can't do WebGL and will show a blank page.
+> 💡 The 3D runs on WebGL. Where that's missing (some preview panes, very old computers) the site shows pictures of each stop instead. Add `?stills` to the address to see that version anywhere.
 
 ```
  ─────────────────────────────────── ✂ ───────────────────────────────────
@@ -128,38 +131,44 @@ Open the address it prints (usually http://localhost:5173), wait for the letter 
 ```
 Merin-s-Papercraft/
 ├── 📝 src/content/merin.js          ← ALL the words: the huge words (shout), stories, career, numbers
+├── ✂️ src/content/walls.js          ← the words on the walls and job cards
 ├── 🧭 src/content/tour.js           ← the 15 stops: what the camera frames + evidence per stop
 ├── 🎞️ public/evidence/              ← real-world clips (.mp4 + _poster.webp) and page screenshots
 ├── 🏷️ public/logos/                 ← the brands' own marks (.webp): puma, meta, ey, redbull, ferrari, mercedes, bmw, f1, isro, fal
 ├── 🖼️ public/news/                  ← newspaper illustrations (.webp)
-├── 🧱 public/textures/              ← the painted walls (baked from Blender, .webp)
-├── 🧊 public/models/                ← the 3D room and characters (.glb, Draco-compressed)
+├── 🧱 public/textures/              ← the painted walls (baked from Blender, .webp); half/ is the phone size
+├── 🧊 public/room/                  ← the 3D room and characters, packed small (made by npm run room)
+├── 📷 public/stills/                ← a picture of every stop, for when there's no 3D
+├── 🔤 public/fonts/                 ← the three fonts, served from here
+├── 🧊 models-src/                   ← the .glb models that public/room is made from
 ├── src/
 │   ├── App.jsx                      ← puts the page together
 │   ├── store/useTourStore.js        ← which stop you're on
+│   ├── store/useRoomStore.js        ← which parts of the room have arrived, retries, 3D or pictures
 │   ├── components/
 │   │   ├── StoryCard/               ← 🅰️ the photo, the huge words, Read more and the note
 │   │   ├── TourNav/                 ← 🧭 chapters, Next, the phone list, wheel / swipe / keys, flying signs
 │   │   ├── TopBar/                  ← her name, Fly, Torch, Career
 │   │   ├── InfoPanel/               ← 📰 the broadsheet behind Career
-│   │   └── LoadingScreen/           ← the few seconds before the letter
+│   │   ├── Letter/                  ← the letter you see while the room loads
+│   │   └── Stills/                  ← the pictures that stand in for the 3D
 │   └── Experience/
-│       ├── Scene.jsx                ← which 3D models are in the room
+│       ├── Scene.jsx, Room.jsx      ← what is in the room, and how each quarter arrives
+│       ├── words/                   ← ✂️ turns walls.js into standing letters and printed cards
 │       ├── realism/                 ← 🔦 Realism.jsx (lamps, spotlight, averaging, grade), paper.js (the paper surface)
 │       ├── show/                    ← 🎭 what moves: pieces.js (the paper moments), plane.js (letter + plane),
 │       │                               toss.js (thrown planes, scraps, fireworks), cut.js (scissors), Show.jsx (runs it)
 │       ├── components/              ← CustomCamera.jsx (tour + flying camera), StopProps.jsx (logo badges)
-│       ├── models/                  ← one React component per .glb
+│       ├── models/                  ← one React component per quarter of the room
 │       └── utils/
 │           ├── layout.js            ← where the wall and the words sit per screen size
-│           ├── stripLetters.js      ← removes old 3D lettering
-│           ├── modelUrl.js          ← where each model loads from
-│           ├── draco.js             ← local Draco decoder (no CDN)
-│           └── dataUrlFetch.js      ← lets models load inside a Claude artifact
+│           └── assets.js            ← fetches, unpacks and retries the room's files
 ├── scripts/
 │   ├── build-artifact.mjs           ← 🤖 one-command build for Claude artifacts
-│   ├── models-to-text.mjs           ← .glb → .json + .b64.txt
-│   └── process_models.js            ← .glb → React components
+│   ├── pack-room.mjs                ← models-src/*.glb → public/room/*.txt
+│   ├── room-cuts.json               ← which triangles to leave out (the old lettering)
+│   ├── letters.py                   ← font → src/Experience/words/amara.json
+│   └── stills.py                    ← takes public/stills
 ├── Blender Files and Addon/         ← Blender scenes (materials removed)
 └── docs/                            ← 📸 screenshots and 🎬 recordings
 ```
@@ -190,6 +199,26 @@ Each entry in `CLIPPINGS` looks like this:
 - 📏 Keep `shout` under about 24 characters so it fits every screen.
 - 📍 Which words show where is set in `src/content/tour.js`: each stop's `clip` is one of these `id`s (see §5).
 
+- `dek` is the one sentence under the huge words. `body` is what Read more adds.
+
+### ✂️ The words on the walls
+
+These live in **`src/content/walls.js`**. Change a line, save, and it is cut out of paper again:
+
+```js
+favs: {
+  letters: { x: -0.46, y: 0.23, w: 0.62, size: 0.075, pitch: 0.1,
+             lines: [["Formula 1", "gold"], "Hills in Laos", "Pad thai"] },
+},
+puma: {
+  card: { title: "PUMA India", when: "2014 to 2021", lines: ["Propah Lady, gold", "Suede Gully, Cannes"] },
+},
+```
+
+Sizes are in card widths, so they hold on any screen. A line that is too long shrinks to fit `w`. All capitals, small letters, numbers and common punctuation are there; to use another font, or an accent that's missing, run `scripts/letters.py` (its first lines say how).
+
+After changing wall words, retake the stand-in pictures with `scripts/stills.py`.
+
 ### 📡 The career page
 
 - `CAREER`: rows of `[years, role, company]` in the broadsheet.
@@ -201,8 +230,8 @@ Each entry in `CLIPPINGS` looks like this:
 
 - Browser tab title and link preview text: `index.html` (`<title>`, `og:description`).
 - Link preview image: `public/media/og-image.webp` (1200×630 works well).
-- Cover title: `src/components/LoadingScreen/LoadingScreen.jsx`.
-- The title on the front sign is painted into the texture `public/textures/Scene_1_Winter_2.webp` (the old 3D letters are hidden).
+- The opening ("Hi, I'm Merin" and the letter) is written twice: in `index.html`, so it shows before anything loads, and in `merin.js` and `Letter.jsx`. Change both.
+- The front sign: `front` in `src/content/walls.js`.
 
 ```
  ─────────────────────────────────── ✂ ───────────────────────────────────
@@ -227,8 +256,6 @@ Everything about the walk lives in **`src/content/tour.js`**, one entry per stop
     pitch: 10,                         // degrees of looking down (low job cards look better from above)
     shift: [-0.03, -0.015],            // optional: drift along the card toward this step's line
   },
-  mark: [-1.31, -0.11, -0.05, 0.105],  // optional: highlighter on the card, [left, right, up, height]
-                                       //   in world units from the centre, along the card
   logos: ["puma"],                     // official marks from public/logos/<name>.webp -> 3D paper badges
                                        //   (in a group, put them on the first step only)
   clip: "gully",                       // which words from merin.js show beside it
@@ -246,7 +273,7 @@ Everything about the walk lives in **`src/content/tour.js`**, one entry per stop
 ```
    wheel / swipe / ← → ↑ ↓ / bar        useTourStore.index         CustomCamera.jsx
   ───────────────────────────────▶  ─────────────────────▶  glide along the loop, pull back,
-   (TourNav: one step per gesture)   (+ readerOpen, arrived)   park square-on, fit to the stage
+   (TourNav: one step per gesture)   (+ arrived)               park square-on, fit to the stage
                                                 │
                                                 ▼
                          StoryCard + the stop's paper moment + the spotlight
@@ -261,13 +288,13 @@ Everything about the walk lives in **`src/content/tour.js`**, one entry per stop
 3. Set `w` and `h` a little larger than the piece (in the same units: a job card is about 3 × 1.5) and pick `p` from the nearest stop so the season matches.
 4. Check it at a desktop size and a phone size in the browser's device toolbar.
 
-**🅰️ The words on screen.** Each entry in `src/content/merin.js` has a `shout`: the few huge words, with *stars* round the gold ones. Keep it under about 24 characters. `headline`, `dek` and `body` show behind Read more.
+**🅰️ The words on screen.** Each entry in `src/content/merin.js` has a `shout`: the few huge words, with *stars* round the gold ones. Keep it under about 24 characters. `dek` is the sentence under them and `body` shows behind Read more. In a group (PUMA), step 1, 2, 3 highlights line 1, 2, 3 of the card.
 
 **🔦 The spotlight.** It lives in `Realism.jsx`. `pool` is how wide the warm circle is, `sp` how far the rest of the room drops (1 on the tour, 0 while flying), `SPOT` its colour, and `beam` the faint shaft of light in the air.
 
-**🎭 Add a paper moment.** In `show/pieces.js`, write a function that builds cut-paper pieces and returns `{ g, tick(t) }`, then add it under the stop's `id`. `t` is seconds since the camera arrived; return `false` once it has settled so the picture can sharpen. For fireworks, push `[sideways, climb]` pairs into `this.rockets`, as the lanterns do.
+**🎭 Add a paper moment.** In `show/pieces.js`, write a function that builds cut-paper pieces and returns `{ g, run(t) }`, then add it under the stop's `id`. `t` is seconds since the camera arrived; return `false` once it has settled so the picture can sharpen. For fireworks, push `[sideways, climb]` pairs into `this.rockets`, as the lanterns do.
 
-**🎊 Scraps from anywhere.** `toss.bits.burst(position, count, speed, size)` throws paper; `toss.bits.rocket(position, climb, size)` sends one up that bursts at the top.
+**🎊 Scraps from anywhere.** `toss.bits.burst(position, count, speed, size)` throws paper; `toss.bits.rocket(position, climb, size)` sends one up that bursts at the top. Give any object `userData.poke = (point) => …` and it reacts when a plane hits it; that's how the badges spin and the letters fall.
 
 **🎪 Flying.** Stepping past the last stop, or pressing **Fly**, sets `free: true` in `useTourStore`.
 
@@ -325,13 +352,11 @@ The room's walls are **baked textures**: paintings wrapped onto the 3D model, in
 | 🍂 Fall | `Scene_4_Fall_1-3.webp` |
 | 🧒 Characters | `Moving_Characters_1.webp` |
 
-**To repaint text on a wall:**
+Each picture also has a half-size copy in `public/textures/half/`, which phones load. Change both, and keep the pixel sizes the same.
 
-1. Open the texture in an image editor (Photoshop, Krita, Photopea). You'll see the wall's surfaces laid out flat.
-2. Paint over the old text with the paper colour around it, then write the new text in the same spot. Keep the size and edges the same: the image must stay exactly the same size in pixels.
-3. Export as WebP and replace the file. Refresh the page.
+The walls carry no words of their own: every word is in `walls.js` (§4). To repaint a surface, open the texture in an image editor (Photoshop, Krita, Photopea), where the wall's surfaces are laid out flat, and export it as WebP.
 
-**⚠️ The 3D-letter catch.** Some text in the room was built as actual 3D letter shapes, not paint. Repainting the texture doesn't remove those. `src/Experience/utils/stripLetters.js` removes them when the page loads (`stripDarkLetters`, with `labelBox` to limit it to an area). If old letters still show through after a repaint, that's where to look. For bigger changes (moving objects, new shapes), open the files in `Blender Files and Addon/`, export a new `.glb` into `raw_assets/`, and run `npm run gen:models`.
+**To change the shapes** (move an object, add one): edit the scene in `Blender Files and Addon/`, export the season as a Draco `.glb` over the one in `models-src/`, and run `npm run room`. `scripts/room-cuts.json` lists triangles to leave out of today's models. If you export a season again, remove its entries first, because the numbering changes.
 
 ```
  ─────────────────────────────────── ✂ ───────────────────────────────────
@@ -359,7 +384,7 @@ A Claude artifact can be shared publicly with one link and no hosting account. I
 npm run build:artifact
 ```
 
-It builds the site and turns each `.glb` model into a `.json` file plus a `.b64.txt` file of mesh data, which `dataUrlFetch.js` turns back into bytes in the browser. It then removes the files an artifact can't serve and checks everything that's left. When it prints **✓ ready**, ask Claude (Claude Code with the artifacts connector) to *"publish dist-artifact/ as the files of my artifact"*. Then turn on **Share → Anyone with the link**.
+It's the ordinary build plus a check of every file against those rules (the room is already packed as plain text files). When it prints **✓ ready**, ask Claude (Claude Code with the artifacts connector) to *"publish dist-artifact/ as the files of my artifact"*. Then turn on **Share → Anyone with the link**.
 
 If Share ever says a file "couldn't be reviewed for public sharing", it's almost always an image or data format from the list above. The build's check step names the file.
 
@@ -385,14 +410,14 @@ If Share ever says a file "couldn't be reviewed for public sharing", it's almost
 |---|---|
 | Blank white page | Open the browser console (⌥⌘J / Ctrl+Shift+J). A red error names the file. Often a missing comma in `merin.js`. |
 | `npm install` fails | Update Node to 20+, delete `node_modules` and `package-lock.json`, run `npm install` again. |
-| 3D room never appears | The browser has WebGL off, or it's an embedded preview pane. Try desktop Chrome. |
+| You see still pictures, not a room you can fly in | The browser has WebGL off, has no graphics chip to use, or it's an embedded preview pane. Try desktop Chrome. |
 | New image doesn't show | Check the path starts with `./news/` and the file name matches exactly, capitals included. |
-| Old 3D lettering shows on a repainted wall | See §7: it's geometry, handled in `stripLetters.js`. |
+| A letter is missing from a wall | It isn't in `amara.json`. Add it in `scripts/letters.py` and run that. |
 | A stop frames the wrong spot or cuts the piece off | Re-measure its `focus.c` with `__probe.pick` (§5) and make `w`/`h` a bit bigger. |
 | A real-world card stays blank | Check the file name in `tour.js` matches `public/evidence/`, and that the `_poster.webp` exists. |
 | Artifact share warning | Run `npm run build:artifact`; its check names the file. Use WebP/PNG/JPEG only. |
 | Picture looks grainy for a moment | That's the camera averaging: it clears as soon as things stop moving. |
-| Page feels slow | Keep new images under ~300 KB as WebP; textures are the biggest files. |
+| Page feels slow | It lowers its own sharpness first on a slow computer. Keep new images under ~300 KB as WebP; textures are the biggest files. |
 
 ```
  ─────────────────────────────────── ✂ ───────────────────────────────────
@@ -400,8 +425,8 @@ If Share ever says a file "couldn't be reviewed for public sharing", it's almost
 
 ## 11. 🧩 Built with
 
-- 🧩 Libraries: [Three.js](https://threejs.org/), [React Three Fiber](https://r3f.docs.pmnd.rs/), [drei](https://github.com/pmndrs/drei), [GSAP](https://gsap.com/), [Vite](https://vite.dev/), [glTF Transform](https://gltf-transform.dev/).
-- 🔤 Fonts: GLF Amara Black ([SIL Open Font License](docs/licences/GLF-Amara-OFL.txt)) for the big words, [Nunito](https://fonts.google.com/specimen/Nunito) for reading, and on the broadsheet [Playfair Display](https://fonts.google.com/specimen/Playfair+Display), [Lora](https://fonts.google.com/specimen/Lora), [UnifrakturMaguntia](https://fonts.google.com/specimen/UnifrakturMaguntia).
+- 🧩 Libraries: [Three.js](https://threejs.org/), [React Three Fiber](https://r3f.docs.pmnd.rs/), [GSAP](https://gsap.com/), [Vite](https://vite.dev/), [glTF Transform](https://gltf-transform.dev/).
+- 🔤 Fonts: GLF Amara Black ([SIL Open Font License](docs/licences/GLF-Amara-OFL.txt)) for the big words, [Nunito](https://fonts.google.com/specimen/Nunito) for reading and [UnifrakturMaguntia](https://fonts.google.com/specimen/UnifrakturMaguntia) for the newspaper's name. Their licences are in `docs/licences/`.
 - 🖼️ Illustrations: generated with Nano Banana 3 on Sloosh.
 - 🏷️ **Logos** are each company's own marks, from [Simple Icons](https://simpleicons.org/), Wikimedia Commons (EY) and fal.ai's site, used only to say where Merin worked. The trademarks belong to PUMA, Meta, EY, Red Bull, Ferrari, Mercedes-Benz, BMW, Formula 1, ISRO and fal. Swap or remove any in `public/logos/`.
 - 🎞️ Real-world clips and screenshots belong to their owners (PUMA, Red Bull Racing, Meta, fal, FORMULA 1, euronews/DD, TV9 Bharatvarsh, BucketListly, exchange4media, The Drum, afaqs!, Digitas, Business Today). Each card links to its source.

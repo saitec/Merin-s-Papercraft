@@ -1,72 +1,65 @@
-import { useRef, useEffect } from "react";
-import "./App.css";
-import Experience from "./Experience/Experience";
+import { Component, lazy, Suspense, useEffect } from "react";
 import TopBar from "./components/TopBar/TopBar";
 import TourNav from "./components/TourNav/TourNav";
-import { applyLayoutVars } from "./Experience/utils/layout";
-import LoadingScreen from "./components/LoadingScreen/LoadingScreen";
+import Letter from "./components/Letter/Letter";
+import Stills from "./components/Stills/Stills";
 import InfoPanel from "./components/InfoPanel/InfoPanel";
 import StoryCard from "./components/StoryCard/StoryCard";
-import { useExperienceStore } from "./store/useExperienceStore";
-import { useResponsiveStore } from "./store/useResponsiveStore";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
+import { applyLayoutVars } from "./Experience/utils/layout";
+import { useRoomStore } from "./store/useRoomStore";
 
-function App() {
-  const isInfoPanelOpen = useExperienceStore((state) => state.isInfoPanelOpen);
-  const isMobile = useResponsiveStore((state) => state.isMobile);
-  const tlRef = useRef(null);
-
-  useGSAP(() => {
-    if (tlRef.current) {
-      tlRef.current.revert();
-      tlRef.current.kill();
+// The words come first; the 3D room is a separate download that arrives behind them.
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const Experience = lazy(async () => {
+  for (const wait of [800, 2500, 6000]) {
+    try {
+      return await import("./Experience/Experience");
+    } catch {
+      await nap(wait);
     }
+  }
+  return import("./Experience/Experience");
+});
 
-    const commonEase = { duration: 0.7, ease: "power3.inOut" };
+// Whatever goes wrong in the room, the page stays: pictures take over from the 3D.
+class Safe extends Component {
+  state = { broken: false };
+  static getDerivedStateFromError() {
+    return { broken: true };
+  }
+  componentDidCatch(e) {
+    console.warn("Room: showing stills instead", e);
+    useRoomStore.getState().useStills();
+  }
+  render() {
+    return this.state.broken ? null : this.props.children;
+  }
+}
 
-    tlRef.current = isMobile
-      ? gsap
-          .timeline({ paused: true })
-          .to("#canvas-container", {
-            scale: 0.4,
-            borderRadius: "32px",
-            transformOrigin: "center 160px",
-            ...commonEase,
-          })
-      : gsap
-          .timeline({ paused: true })
-          .to("#canvas-container", {
-            scale: 0.6,
-            borderRadius: "32px",
-            transformOrigin: "20px center",
-            ...commonEase,
-          });
-
-    if (isInfoPanelOpen) tlRef.current.progress(1);
-  }, [isMobile]);
-
+const App = () => {
+  const mode = useRoomStore((s) => s.mode);
   useEffect(() => {
     applyLayoutVars();
     window.addEventListener("resize", applyLayoutVars);
     return () => window.removeEventListener("resize", applyLayoutVars);
   }, []);
-
-  useEffect(() => {
-    if (!tlRef.current) return;
-    isInfoPanelOpen ? tlRef.current.play() : tlRef.current.reverse();
-  }, [isInfoPanelOpen]);
-
   return (
     <>
-      <LoadingScreen />
-      <InfoPanel />
       <TopBar />
       <StoryCard />
       <TourNav />
-      <Experience />
+      <InfoPanel />
+      <Letter />
+      <Stills />
+      {mode === "room" && (
+        <Safe>
+          <Suspense fallback={null}>
+            <Experience />
+          </Suspense>
+        </Safe>
+      )}
     </>
   );
-}
+};
 
 export default App;

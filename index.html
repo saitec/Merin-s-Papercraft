@@ -2,43 +2,44 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <link
-      rel="icon"
-      type="image/png"
-      href="./media/favicon-96x96.png"
-      sizes="96x96"
-    />
-    <link rel="shortcut icon" href="./media/favicon.ico" />
-    <link
-      rel="apple-touch-icon"
-      sizes="180x180"
-      href="./media/apple-touch-icon.png"
-    />
-    <link rel="manifest" href="./media/site.webmanifest" />
-
-    <meta name="language" content="English" />
-    <meta property="og:locale" content="en_US" />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="./media/og-image.webp" />
-
-    <meta
-      property="og:description"
-      content="Welcome to Merin's corner of the internet: a papercraft room and a newspaper about her work. AI Partnerships at Meta, ex-PUMA, LOOP and EY."
-    />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@700;900&family=UnifrakturMaguntia&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#14100d" />
     <title>Merin's corner of the internet</title>
+    <meta name="description" content="Merin Mandanna works on AI partnerships at Meta. Walk through her career in a papercraft room: PUMA, LOOP, EY, Formula 1 and Muse in India." />
+    <meta property="og:title" content="Merin's corner of the internet" />
+    <meta property="og:description" content="Merin Mandanna works on AI partnerships at Meta. Follow a paper plane through her career." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="./media/og-image.webp" />
+    <link rel="icon" type="image/png" href="/media/favicon-96x96.png" sizes="96x96" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/media/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/Amara-Black.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Nunito.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // the same test as isStacked() in src/Experience/utils/layout.js, so the first paint is already in place
+      document.documentElement.dataset.layout = innerWidth < 760 || innerWidth / innerHeight < 0.9 ? "stack" : "side";
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The opening, before any script has arrived. React draws the same thing in the same place. -->
+    <div id="root">
+      <div class="letter" aria-hidden="true"><b>Come on in</b><span>and follow me</span></div>
+      <div class="story-layer">
+        <article class="story is-first is-up">
+          <div class="story-text">
+            <h1 class="shout">Hi, I'm <mark>Merin</mark></h1>
+            <p>I work on <mark>AI partnerships at Meta</mark>. This is my room. Follow the plane, or throw your own: tap anywhere.</p>
+            <button class="story-button is-loading" disabled>Opening the room</button>
+          </div>
+        </article>
+      </div>
+    </div>
+    <noscript>
+      <p class="no-script">
+        This room needs JavaScript. You can still reach Merin on
+        <a href="https://www.linkedin.com/in/merin-mandanna-41677412/">LinkedIn</a>.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

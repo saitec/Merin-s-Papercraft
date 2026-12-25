@@ -58,7 +58,7 @@ const about = () => {
     run(t) {
       const back = t > 6.2; // the launch is over: it flies home and lands beside the text
       const T = back ? 0 : t;
-      at(g, back ? 0.475 : 0.3, back ? -0.345 : -0.46, back ? 0.1 : 0.16).scale.setScalar(back ? 1 : 2.3);
+      at(g, back ? 0.475 : 0.4, back ? -0.345 : -0.36, back ? 0.1 : 0.16).scale.setScalar(back ? 1 : 1.7);
       hinge(pad, back ? 1 : spring(t));
       const f = r.userData.flame;
       if (back) {
@@ -263,7 +263,7 @@ const enpointe = () => {
   const a = sheets(13, C.sky, 0.18);
   const b = sheets(20, C.red, 0.31);
   const tag = label("+52%", 0.11, 0.046, { bg: C.gold, size: 0.74 });
-  at(tag, 0.31, -0.21 + 20 * 0.01 + 0.03, 0.08);
+  at(tag, 0.02, 0.2, 0.06);
   const all = group(...a, ...b, tag);
   at(all, -0.08, 0.02).scale.setScalar(1.3);
   return {
@@ -277,8 +277,7 @@ const enpointe = () => {
           s.rotation.z = 0.5 * Math.max(0, 1 - u * 4);
         }),
       );
-      tag.scale.setScalar(Math.max(0.001, spring(t - 1.75)) * (1 + 2.2 * (1 - ease((t - 2.5) / 0.5))));
-      tag.position.x = 0.31 - 0.27 * (1 - ease((t - 2.5) / 0.5));
+      tag.scale.setScalar(Math.max(0.001, spring(t - 1.75)) * 1.15);
       if (passes(this, "a", t, 1.85)) this.hit = [0.3, 0.1, 0.2, 30];
       return t < 3.4;
     },
@@ -361,15 +360,15 @@ const launches = () => {
 
 const schumi = () => {
   const c = car(C.red, C.cream);
-  c.scale.setScalar(2.1);
+  c.scale.setScalar(1.8);
   const f = flag();
   f.scale.setScalar(1.5);
-  at(f, 0.44, -0.4, 0.06);
+  at(f, 0.36, -0.42, 0.06);
   return {
     g: group(c, f),
     run(t) {
       const a = t * 1.5 + Math.PI;
-      c.position.set(Math.cos(a) * 0.42, -0.36, 0.3 + Math.sin(a) * 0.2);
+      c.position.set(Math.cos(a) * 0.36, -0.42, 0.3 + Math.sin(a) * 0.2);
       c.rotation.y = Math.atan2(-Math.cos(a) * 0.2, -Math.sin(a) * 0.5);
       spin(c, t * 40);
       hinge(f, spring(t - 0.3));
@@ -395,7 +394,7 @@ const idea = () => {
     spark: [0.42, 0.27, 0.24],
     glow: 0,
     run(t) {
-      entrance(g, t, [-0.02, 0.14, 3.2], [0.42, 0.3, 1.25], 1.7, 0.12);
+      entrance(g, t, [0.42, 0.75, 1.25], [0.42, 0.3, 1.25], 0.2, 0.12);
       g.rotation.x = 0;
       if (passes(this, "a", t, 1.5)) this.hit = [-0.02, 0.05, 0.25, 26];
       g.rotation.z = Math.sin(t * 2.1) * 0.16 * Math.exp(-t * 0.25);
