@@ -1,0 +1,36 @@
+.top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 0 22px;
+  pointer-events: none;
+}
+.top-bar button,
+.top-bar a {
+  pointer-events: auto;
+  border: 0;
+  background: none;
+  color: #fffaf0;
+  font-family: "Amara", Georgia, serif;
+  text-decoration: none;
+  text-shadow: 0 1px 2px rgba(20, 8, 2, 0.6), 0 0 14px rgba(20, 8, 2, 0.45);
+  cursor: pointer;
+}
+.top-name { padding: 8px 6px; white-space: nowrap; font-size: 32px; line-height: 1; }
+.top-links { display: flex; gap: 4px; }
+.top-bar .top-link { padding: 12px 14px; font-size: 21px; border-radius: 4px; }
+.top-bar .top-link[aria-pressed="true"] { color: #ffc93c; }
+@media (hover: hover) {
+  .top-bar .top-link:hover { background: rgba(20, 8, 2, 0.35); }
+}
+.top-bar .is-close { background: rgba(20, 8, 2, 0.45); }
+@media (max-width: 760px) {
+  .top-bar { padding: 6px 6px 0 10px; }
+  .top-name { font-size: 20px; }
+  .top-bar .top-link { padding: 12px 7px; font-size: 16px; }
+}

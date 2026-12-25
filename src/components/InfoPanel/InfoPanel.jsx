@@ -2,7 +2,7 @@ import React from "react";
 import "./InfoPanel.css";
 import { useCurveProgressStore } from "../../store/useCurveProgressStore";
 import { CAREER, DATELINE, LINKEDIN, NUMBERS, WIRE } from "../../content/merin";
-import { Ink } from "../NewsLayer/NewsLayer";
+import { Ink } from "../StoryCard/Ink";
 
 const progressMoveRanges = {
   winter: { start: 0, end: 0.235 },
@@ -41,10 +41,10 @@ const InfoPanel = () => {
           <header className="bs-masthead">
             <div className="bs-ears">
               <span>Vol. XIII</span>
-              <span>Price: one scroll</span>
+              <span>Price: one hello</span>
             </div>
             <h1 className="bs-name">The Merin Times</h1>
-            <div className="bs-dateline">{DATELINE.split(" · Scroll")[0]}</div>
+            <div className="bs-dateline">{DATELINE}</div>
           </header>
 
           <section className="bs-lead">

@@ -3,19 +3,25 @@ import { STOPS } from "../content/tour";
 
 // Which section of the room the virtual camera is on. Everything (camera, clipping, evidence
 // card, navigator) follows `index`; `arrived` turns true when the camera finishes its glide.
-// Stepping past the last stop switches on `free`: free roam, where you circle, look around and
-// zoom as you like. Going to any stop (go) switches it off again.
+// Stepping past the last stop switches on `free`: you fly the paper plane yourself. Going to any
+// stop (go) lands it again.
 export const useTourStore = create((set, get) => ({
   index: 0,
   from: 0,
   arrived: true,
   readerOpen: false,
   free: false,
+  night: false, // lamps off: the pointer is a torch
+  hoops: 0, // flown through in look-around mode
+  sentAt: 0, // when the visitor's note was handed over (it unfolds, folds, flies)
+  intro: true, // the letter has the screen until it takes off
+  note: "",
+  sent: false,
   go: (i) => {
     const n = STOPS.length;
     const next = ((i % n) + n) % n;
     if (next === get().index && !get().free) return;
-    set({ from: get().index, index: next, arrived: false, free: false });
+    set({ from: get().index, index: next, arrived: false, free: false, sentAt: 0 });
   },
   step: (d) => {
     const { index, free } = get();
@@ -27,6 +33,11 @@ export const useTourStore = create((set, get) => ({
     get().go(index + d);
   },
   enterFree: () => set({ free: true, arrived: true }),
+  toggleNight: () => set((s) => ({ night: !s.night })),
+  setHoops: (n) => set({ hoops: n }),
+  sendNote: (note) => set({ note, sentAt: performance.now() }),
+  landNote: () => set({ sentAt: 0, sent: true }),
   setArrived: (v) => set({ arrived: v }),
   setReaderOpen: (v) => set({ readerOpen: v }),
 }));
+if (import.meta.env.DEV) window.__tour = useTourStore;

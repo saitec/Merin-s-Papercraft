@@ -8,9 +8,10 @@ import { modelUrl } from "../utils/modelUrl";
 import React, { useEffect, useMemo, useRef } from "react";
 import { useCurveProgressStore } from "../../store/useCurveProgressStore";
 import { useGLTF } from "@react-three/drei";
+import { useTourStore } from "../../store/useTourStore";
 import gsap from "gsap";
 import { AnimateMesh } from "../components/AnimateMesh";
-import { dropSticker, dropUVRects, isPaper, labelBox, stripDarkLetters } from "../utils/stripLetters";
+import { dropCorner, dropSticker, isPaper, labelBox, stripDarkLetters } from "../utils/stripLetters";
 
 export default function Model(props) {
   const { nodes, materials } = useGLTF(
@@ -49,13 +50,13 @@ export default function Model(props) {
     [nodes, texture_4, photoLabelBoxes],
   );
 
-  // the LOOP card was the old barista card: take its coffee-shop emblem off (green disc + siren)
+  // the LOOP and PUMA cards came with other companies' emblems on their top corner: take them off
   const loopCardGeometry = useMemo(
-    () =>
-      dropUVRects(nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.geometry, [
-        [0.225, 0.265, 0.31, 0.39],
-        [0.895, 0.22, 0.955, 0.325],
-      ]),
+    () => dropCorner(nodes.Scene_3_Summer_4_Starbucks_Sign_Summer_3_2.geometry, [0.9, 4.29]),
+    [nodes],
+  );
+  const pumaCardGeometry = useMemo(
+    () => dropCorner(nodes.Scene_3_Summer_2_Blender_Sign_Summer_3_2.geometry, [0.82, 4.26]),
     [nodes],
   );
 
@@ -134,12 +135,17 @@ export default function Model(props) {
 
   useEffect(() => {
     const check = (p) => {
-      const inSummer = p > SUMMER[0] && p < SUMMER[1];
+      // in look-around mode they stay up, so every sign has its card
+      const inSummer = (p > SUMMER[0] && p < SUMMER[1]) || useTourStore.getState().free;
       if (inSummer && !raised.current) { raised.current = true; raise(); }
       else if (!inSummer && raised.current) { raised.current = false; lower(); }
     };
     check(useCurveProgressStore.getState().scrollProgress);
-    return useCurveProgressStore.subscribe((st) => check(st.scrollProgress));
+    const off = [
+      useCurveProgressStore.subscribe((st) => check(st.scrollProgress)),
+      useTourStore.subscribe(() => check(useCurveProgressStore.getState().scrollProgress)),
+    ];
+    return () => off.forEach((f) => f());
   }, []);
 
   const createHoverHandlers = (signRef, baseY) => ({
@@ -225,7 +231,7 @@ export default function Model(props) {
 
       <mesh
         ref={blenderSignRef}
-        geometry={nodes.Scene_3_Summer_2_Blender_Sign_Summer_3_2.geometry}
+        geometry={pumaCardGeometry}
         material={texture_2}
         position={[
           nodes.Scene_3_Summer_2_Blender_Sign_Summer_3_2.position.x,

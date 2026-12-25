@@ -36,7 +36,7 @@ export function AnimateMesh({
   });
 
   return (
-    <group ref={ref} position={position}>
+    <group ref={ref} position={position} userData={{ live: true }}>
       {children}
     </group>
   );

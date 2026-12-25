@@ -7,7 +7,8 @@
 //          distance for every screen size so the piece fills the free "stage" area.
 //          Optional n: the piece's own facing, when it doesn't face the room's middle.
 //          null = the wide establishing shot from the original camera path.
-//   clip   which clipping from merin.js to print beside it.
+//   chapter which of the five chapters it belongs to (the navigator)
+//   clip   which story from merin.js to print beside it.
 //   group  stops on one wall card share a group: the camera stays on the card and only
 //          drifts by focus.shift (world units, [right, up]) as you step through them
 //   mark   a highlighter stroke on the card itself, in world units from the focus centre
@@ -18,10 +19,20 @@
 
 const YT = (id, t) => `https://www.youtube.com/watch?v=${id}&t=${Math.floor(t)}s`;
 
+// The five chapters in the navigator. Every stop belongs to one.
+export const CHAPTERS = [
+  { id: "hello", label: "Hello" },
+  { id: "about", label: "About" },
+  { id: "work", label: "Work" },
+  { id: "launches", label: "Launches" },
+  { id: "hi", label: "Say hi" },
+];
+
 export const STOPS = [
   {
     id: "front",
-    label: "Front page",
+    chapter: "hello",
+    label: "Hello",
     p: 0.167,
     focus: { c: [5.91, 4.68, -11.14], w: 2.6, h: 1.3, pitch: 3 },
     clip: "extra",
@@ -29,9 +40,10 @@ export const STOPS = [
   },
   {
     id: "about",
+    chapter: "about",
     label: "About Merin",
     p: 0.333,
-    focus: { c: [13.34, 4.44, 2.48], w: 4.2, h: 2.4, pitch: 2 },
+    focus: { c: [13.34, 4.6, 2.48], w: 4.2, h: 2.4, pitch: 2 },
     logos: ["isro"],
     clip: "isro",
     media: [
@@ -46,6 +58,7 @@ export const STOPS = [
   },
   {
     id: "favs",
+    chapter: "about",
     label: "Favourite things",
     p: 0.333,
     focus: { c: [13.37, 2.37, 2.32], w: 3.6, h: 1.9, pitch: 4 },
@@ -57,6 +70,7 @@ export const STOPS = [
   },
   {
     id: "years",
+    chapter: "about",
     label: "Thirteen years",
     p: 0.361,
     focus: { c: [4.54, 3.63, 13.38], w: 4.2, h: 2.1, pitch: 2 },
@@ -66,6 +80,7 @@ export const STOPS = [
   },
   {
     id: "mywork",
+    chapter: "work",
     label: "My work",
     p: 0.444,
     focus: { c: [-2.83, 4.56, 13.88], w: 6.4, h: 3.4, pitch: 2 },
@@ -75,6 +90,7 @@ export const STOPS = [
   },
   {
     id: "loop",
+    chapter: "work",
     label: "LOOP, Salzburg",
     p: 0.5,
     focus: { c: [-1.95, 0.41, 9.98], w: 3.1, h: 1.42, pitch: 12 },
@@ -87,7 +103,8 @@ export const STOPS = [
   },
   {
     id: "propah",
-    label: "PUMA: Propah Lady",
+    chapter: "work",
+    label: "PUMA",
     p: 0.5,
     group: "puma",
     focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, shift: [0, 0.01] },
@@ -103,10 +120,11 @@ export const STOPS = [
   },
   {
     id: "gully",
-    label: "PUMA: Suede Gully",
+    chapter: "work",
+    label: "PUMA",
     p: 0.5,
     group: "puma",
-    focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, shift: [-0.03, -0.015] },
+    focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, lean: 0.03, shift: [-0.03, -0.015] },
     mark: [-1.31, -0.11, -0.05, 0.105],
     clip: "gully",
     media: [
@@ -119,10 +137,11 @@ export const STOPS = [
   },
   {
     id: "enpointe",
-    label: "PUMA: En Pointe",
+    chapter: "work",
+    label: "PUMA",
     p: 0.5,
     group: "puma",
-    focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, shift: [-0.06, -0.035] },
+    focus: { c: [-4.73, 0.85, 9.86], n: [0.388, 0, -0.922], w: 2.9, h: 1.45, pitch: 10, lean: 0.06, shift: [-0.06, -0.035] },
     mark: [-1.30, -0.24, -0.167, 0.105],
     clip: "enpointe",
     media: [
@@ -132,7 +151,8 @@ export const STOPS = [
   },
   {
     id: "ai",
-    label: "Meta: AI Partnerships",
+    chapter: "work",
+    label: "AI at Meta",
     p: 0.5,
     focus: { c: [-8.24, 1.11, 7.01], w: 3.8, h: 1.8, pitch: 12 },
     logos: ["meta", "fal"],
@@ -146,7 +166,8 @@ export const STOPS = [
   },
   {
     id: "client",
-    label: "Meta: Client Partner",
+    chapter: "work",
+    label: "Client partner",
     p: 0.556,
     focus: { c: [-9.0, 0.4, 3.56], w: 3.2, h: 2.0, pitch: 14 },
     logos: ["meta"],
@@ -158,18 +179,11 @@ export const STOPS = [
     ],
   },
   {
-    id: "wire",
-    label: "On the wire",
-    p: 0.583,
-    focus: { c: [-12.95, 3.2, 4.4], w: 6.2, h: 4.2, pitch: 2 },
-    clip: "wire",
-    media: [],
-  },
-  {
     id: "launches",
-    label: "Launches I'm proud of",
+    chapter: "launches",
+    label: "Proud launches",
     p: 0.583,
-    focus: { c: [-13.09, 2.08, 4.08], w: 4.8, h: 1.6, pitch: 2 },
+    focus: { c: [-13.09, 2.08, 3.85], w: 5.7, h: 1.6, pitch: 2 },
     clip: "india",
     media: [
       { type: "image", src: "./evidence/muse_india.webp", caption: "Muse is now in India, 15 December 2026", source: "Meta Newsroom", href: "https://about.fb.com/news/2026/12/muse-is-now-in-india-and-connects-people-with-the-brands-they-love-and-use-daily/" },
@@ -179,6 +193,7 @@ export const STOPS = [
   },
   {
     id: "schumi",
+    chapter: "launches",
     label: "Schumi",
     p: 0.583,
     focus: { c: [-12.81, 4.28, 4.75], w: 2.4, h: 2.0, pitch: 0 },
@@ -191,7 +206,8 @@ export const STOPS = [
   },
   {
     id: "classifieds",
-    label: "Classifieds",
+    chapter: "hi",
+    label: "Got an idea?",
     p: 0.722,
     focus: { c: [-13.28, 4.42, -1.79], w: 3.9, h: 1.3, pitch: 1 },
     clip: "wanted",
@@ -199,6 +215,7 @@ export const STOPS = [
   },
   {
     id: "goodbye",
+    chapter: "hi",
     label: "Reach out",
     p: 0.833,
     focus: { c: [-2.67, 4.43, -12.55], w: 3.4, h: 1.2, pitch: 1 },
@@ -206,3 +223,11 @@ export const STOPS = [
     media: [],
   },
 ];
+
+// One entry per wall card: stops that step through the same card count once.
+export const SECTIONS = STOPS.map((s, i) => ({ ...s, i })).filter((s) => !s.group || STOPS[s.i - 1]?.group !== s.group);
+export const sectionOf = (i) => {
+  let k = 0;
+  SECTIONS.forEach((s, j) => s.i <= i && (k = j));
+  return k;
+};

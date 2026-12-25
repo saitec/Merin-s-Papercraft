@@ -22,23 +22,10 @@ const logoTex = (k) => {
   return cache.get(k);
 };
 
-const shadowTex = (() => {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d");
-  const r = g.createRadialGradient(64, 64, 20, 64, 64, 62);
-  r.addColorStop(0, "rgba(40,20,8,0.55)");
-  r.addColorStop(1, "rgba(40,20,8,0)");
-  g.fillStyle = r;
-  g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-})();
-
 const Badge = ({ k, r, pos, quat, delay, on }) => {
   const hinge = useRef();
-  const st = useRef({ a: -Math.PI / 2, v: 0, t: 0 });
+  const st = useRef({ a: -Math.PI / 2, v: 0, t: 0, y: 0, vy: 0, to: 0 });
+  const face = useRef();
   const [aspect, setAspect] = useState(1);
   const tex = useMemo(() => logoTex(k), [k]);
   useEffect(() => {
@@ -66,6 +53,10 @@ const Badge = ({ k, r, pos, quat, delay, on }) => {
     s.v += (-(s.a - target) * k1 - s.v * c1) * step;
     s.a += s.v * step;
     h.rotation.x = s.a;
+    // hit it with a plane and it spins
+    s.vy += ((s.to - s.y) * 30 - s.vy * 4.5) * step;
+    s.y += s.vy * step;
+    face.current.rotation.y = s.y;
     h.visible = s.a > -Math.PI / 2 + 0.02;
   });
 
@@ -74,13 +65,8 @@ const Badge = ({ k, r, pos, quat, delay, on }) => {
   return (
     <group position={pos} quaternion={quat}>
       {/* the hinge is at the badge's bottom edge */}
-      <group ref={hinge} position={[0, -r, 0]} visible={false}>
-        <group position={[0, r, 0]}>
-          {/* soft shadow sliding off the wall */}
-          <mesh position={[r * 0.12, -r * 0.18, -0.02]} renderOrder={40}>
-            <planeGeometry args={[r * 2.7, r * 2.7]} />
-            <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
-          </mesh>
+      <group ref={hinge} position={[0, -r, 0]} visible={false} userData={{ live: "show", poke: () => (st.current.to += Math.PI * 4) }}>
+        <group ref={face} position={[0, r, 0]}>
           {/* paper thickness */}
           <mesh rotation={[Math.PI / 2, 0, 0]} renderOrder={41}>
             <cylinderGeometry args={[r, r, 0.035, 48]} />
@@ -89,12 +75,12 @@ const Badge = ({ k, r, pos, quat, delay, on }) => {
           {/* cream face */}
           <mesh position={[0, 0, 0.019]} renderOrder={42}>
             <circleGeometry args={[r, 48]} />
-            <meshBasicMaterial color="#fbf6ea" />
+            <meshBasicMaterial color="#f0e7d3" />
           </mesh>
           {/* inner ring */}
           <mesh position={[0, 0, 0.02]} renderOrder={43}>
             <ringGeometry args={[r * 0.88, r * 0.93, 48]} />
-            <meshBasicMaterial color="#e8dcc0" />
+            <meshBasicMaterial color="#d8c9a6" />
           </mesh>
           {/* the logo, printed on */}
           <mesh position={[0, 0, 0.022]} renderOrder={44}>
@@ -117,7 +103,7 @@ const strokeTex = (() => {
   // white is "no change" under the multiply blend, so the stroke sits on white paper
   g.fillStyle = "#fff";
   g.fillRect(0, 0, 512, 64);
-  g.fillStyle = "rgb(255, 220, 90)";
+  g.fillStyle = "rgb(255, 236, 128)";
   // a marker stroke: slightly uneven top and bottom, rounded ends
   g.beginPath();
   g.moveTo(10, 14);
@@ -171,6 +157,9 @@ const Stroke = ({ stop, on }) => {
             blendEquation={THREE.AddEquation}
             blendSrc={THREE.DstColorFactor}
             blendDst={THREE.ZeroFactor}
+            blendSrcAlpha={THREE.ZeroFactor}
+            blendDstAlpha={THREE.OneFactor}
+            userData={{ unlit: true }}
           />
         </mesh>
       </group>
@@ -198,10 +187,11 @@ const StopProps = () => {
         const quat = new THREE.Quaternion().setFromRotationMatrix(m);
         const r = THREE.MathUtils.clamp(w * 0.075, 0.16, 0.42);
         return logos.map((k, i) => {
+          const x = w * 0.5 - r * (narrow ? 1.6 : 1.15) - i * r * 2.25;
           const pos = new THREE.Vector3(...c)
-            .addScaledVector(right, w * 0.5 - r * (narrow ? 1.6 : 1.15) - i * r * 2.25)
+            .addScaledVector(right, x)
             .addScaledVector(UP, narrow ? h * 0.5 + r * 0.3 : h * 0.5 + r * 0.5)
-            .addScaledVector(n, 0.16);
+            .addScaledVector(n, 0.16 + (x * x) / 26); // the wall curves round, so the outer ones stand further off it
           return { k, r, pos, quat, i };
         });
       }),

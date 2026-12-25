@@ -353,7 +353,7 @@ export default function Model(props) {
   });
 
   return (
-    <group {...props} dispose={null}>
+    <group {...props} dispose={null} userData={{ live: true }}>
       <group ref={winterFrontCharacterRef}>
         <group ref={winterFrontCharacterInnerWrapperRef} position={[0, -5, 0]}>
           <AnimateMesh

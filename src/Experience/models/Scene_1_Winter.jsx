@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { AnimateMesh } from "../components/AnimateMesh";
 import { useFrame } from "@react-three/fiber";
+import { view } from "../realism/view";
 
 export default function Model(props) {
   const { nodes, materials } = useGLTF(
@@ -84,6 +85,7 @@ export default function Model(props) {
   const fire2Ref = useRef();
   const fire3Ref = useRef();
 
+  view.fire.copy(nodes.Scene_1_Winter_3_Fire_Center.position);
   useFrame((state, delta) => {
     const time = state.clock.elapsedTime;
 
@@ -137,18 +139,21 @@ export default function Model(props) {
 
       <mesh
         ref={fire2Ref}
+        userData={{ live: true }}
         geometry={nodes.Scene_1_Winter_3_Fire_Inner_Most.geometry}
         material={texture_3}
         position={nodes.Scene_1_Winter_3_Fire_Inner_Most.position}
       />
       <mesh
         ref={fire1Ref}
+        userData={{ live: true }}
         geometry={nodes.Scene_1_Winter_3_Fire_Center.geometry}
         material={texture_3}
         position={nodes.Scene_1_Winter_3_Fire_Center.position}
       />
       <mesh
         ref={fire3Ref}
+        userData={{ live: true }}
         geometry={nodes.Scene_1_Winter_3_Fire_Outer.geometry}
         material={texture_3}
         position={nodes.Scene_1_Winter_3_Fire_Outer.position}

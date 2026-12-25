@@ -1,13 +1,12 @@
 import { useRef, useEffect } from "react";
 import "./App.css";
 import Experience from "./Experience/Experience";
-import Border from "./components/Border/Border";
+import TopBar from "./components/TopBar/TopBar";
 import TourNav from "./components/TourNav/TourNav";
 import { applyLayoutVars } from "./Experience/utils/layout";
 import LoadingScreen from "./components/LoadingScreen/LoadingScreen";
 import InfoPanel from "./components/InfoPanel/InfoPanel";
-import InfoButton from "./components/Buttons/InfoButton/InfoButton";
-import NewsLayer from "./components/NewsLayer/NewsLayer";
+import StoryCard from "./components/StoryCard/StoryCard";
 import { useExperienceStore } from "./store/useExperienceStore";
 import { useResponsiveStore } from "./store/useResponsiveStore";
 import gsap from "gsap";
@@ -35,16 +34,6 @@ function App() {
             transformOrigin: "center 160px",
             ...commonEase,
           })
-          .to(
-            ".full-page-border",
-            {
-              scale: 0.4,
-              borderRadius: "32px",
-              transformOrigin: "center 160px",
-              ...commonEase,
-            },
-            "<",
-          )
       : gsap
           .timeline({ paused: true })
           .to("#canvas-container", {
@@ -52,17 +41,7 @@ function App() {
             borderRadius: "32px",
             transformOrigin: "20px center",
             ...commonEase,
-          })
-          .to(
-            ".full-page-border",
-            {
-              scale: 0.6,
-              borderRadius: "32px",
-              transformOrigin: "20px center",
-              ...commonEase,
-            },
-            "<",
-          );
+          });
 
     if (isInfoPanelOpen) tlRef.current.progress(1);
   }, [isMobile]);
@@ -82,10 +61,9 @@ function App() {
     <>
       <LoadingScreen />
       <InfoPanel />
-      <InfoButton />
-      <NewsLayer />
+      <TopBar />
+      <StoryCard />
       <TourNav />
-      <Border />
       <Experience />
     </>
   );

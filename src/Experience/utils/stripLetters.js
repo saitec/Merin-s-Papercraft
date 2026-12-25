@@ -73,27 +73,6 @@ export const labelBox = (node, uMin, size = 4096, pad = 0.12) => {
   return b.expandByScalar(pad);
 };
 
-// Drop every triangle whose texture coordinates all fall inside one of `rects` ([u0, v0, u1, v1]):
-// how a baked sticker that belongs to the old room (the barista card's coffee emblem) is taken off.
-export const dropUVRects = (geometry, rects) => {
-  const g = geometry.clone();
-  const uv = g.attributes.uv;
-  const index = g.index ? Array.from(g.index.array) : [...Array(uv.count).keys()];
-  const inside = (q) => rects.some(([u0, v0, u1, v1]) => {
-    const u = uv.getX(q);
-    const v = uv.getY(q);
-    return u >= u0 && u <= u1 && v >= v0 && v <= v1;
-  });
-  const keep = [];
-  for (let t = 0; t < index.length; t += 3) {
-    const tri = [index[t], index[t + 1], index[t + 2]];
-    if (!tri.every(inside)) keep.push(...tri);
-  }
-  g.setIndex(keep);
-  if (import.meta.env.DEV) console.log("[uv-drop]", (index.length - keep.length) / 3, "of", index.length / 3);
-  return g;
-};
-
 // Drop the small pieces of a sticker glued onto a card: every triangle within `radius` of
 // `center` (the geometry's own space) whose texture coordinates sit above `vMin`, where this
 // atlas keeps the little cut-outs (the card faces and their lettering sit lower down).
@@ -112,5 +91,31 @@ export const dropSticker = (geometry, center, radius, vMin = 0.7) => {
   }
   g.setIndex(keep);
   if (import.meta.env.DEV) console.log("[sticker-drop]", (index.length - keep.length) / 3, "of", index.length / 3);
+  return g;
+};
+
+// Drop every triangle that sits wholly above and beyond a corner of the card (`min`, in the
+// geometry's own space): how a baked emblem standing on a card's top edge comes off in one go.
+export const dropCorner = (geometry, min) => {
+  const g = geometry.clone();
+  const pos = g.attributes.position;
+  const index = Array.from(g.index.array);
+  const inside = (q) => pos.getX(q) > min[0] && pos.getY(q) > min[1];
+  const keep = [];
+  for (let t = 0; t < index.length; t += 3) {
+    const tri = [index[t], index[t + 1], index[t + 2]];
+    if (!tri.every(inside)) keep.push(...tri);
+  }
+  g.setIndex(keep);
+  return g;
+};
+
+// Pull a panel's texture edge in: vertices whose uv sits on row `v` (between u0 and u1) move to
+// `to`, so the panel stops showing a sliver of whatever is printed next to it in the atlas.
+export const tuckEdge = (geometry, [u0, u1], v, to) => {
+  const g = geometry.clone();
+  const uv = (g.attributes.uv = g.attributes.uv.clone());
+  for (let i = 0; i < uv.count; i++)
+    if (uv.getX(i) > u0 && uv.getX(i) < u1 && Math.abs(uv.getY(i) - v) < 0.0004) uv.setY(i, to);
   return g;
 };

@@ -8,6 +8,8 @@ import Summer from "./models/Scene_3_Summer";
 import Fall from "./models/Scene_4_Fall";
 import CustomCamera from "./components/CustomCamera";
 import StopProps from "./components/StopProps";
+import Show from "./show/Show";
+import Realism from "./realism/Realism";
 import { useExperienceStore } from "../store/useExperienceStore";
 
 // Only flag the scene ready once the GPU pipelines are compiled and a few
@@ -50,6 +52,7 @@ const Scene = () => {
   return (
     <>
       <CustomCamera />
+      <Realism />
       <Suspense fallback={null}>
         <MovingCharacters />
         <Winter />
@@ -57,6 +60,7 @@ const Scene = () => {
         <Summer />
         <Fall />
         <StopProps />
+        <Show />
         <SceneReadySentinel />
       </Suspense>
     </>

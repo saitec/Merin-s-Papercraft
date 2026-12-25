@@ -10,7 +10,6 @@ const LoadingScreen = () => {
   const [maxProgress, setMaxProgress] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [gone, setGone] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
 
   const setIsExperienceReady = useExperienceStore(
     (state) => state.setIsExperienceReady,
@@ -65,6 +64,13 @@ const LoadingScreen = () => {
   // Assets finished downloading AND the scene has mounted/compiled
   const isLoaded = maxProgress === 100 && isSceneReady;
 
+  // no button to hunt for: the room opens as soon as it is ready
+  useEffect(() => {
+    if (!isLoaded) return;
+    const t = setTimeout(() => setRevealed(true), 450);
+    return () => clearTimeout(t);
+  }, [isLoaded]);
+
   if (gone) return null;
 
   return (
@@ -87,83 +93,14 @@ const LoadingScreen = () => {
                 style={{
                   left: `${maxProgress}%`,
                   transform: "translate(-65px, -50%)",
-                  backgroundImage: `url("./images/${isHovered ? "head_smile" : "head"}.webp")`,
+                  backgroundImage: `url("./images/${maxProgress > 85 ? "head_smile" : "head"}.webp")`,
                 }}
               />
             </div>
             <h1 className="title">Merin's corner of the internet</h1>
 
-            {/* Lol don't do this this is cringe */}
-            <div
-              style={{
-                backgroundImage: 'url("./images/head_smile.webp")',
-                width: 0,
-                height: 0,
-                visibility: "hidden",
-                position: "absolute",
-              }}
-            />
-
-            <div
-              style={{
-                backgroundImage: 'url("./images/head.webp")',
-                width: 0,
-                height: 0,
-                visibility: "hidden",
-                position: "absolute",
-              }}
-            />
-            <div
-              style={{
-                backgroundImage: 'url("./images/red.webp")',
-                width: 0,
-                height: 0,
-                visibility: "hidden",
-                position: "absolute",
-              }}
-            />
-            <div
-              style={{
-                backgroundImage: 'url("./images/blue.webp")',
-                width: 0,
-                height: 0,
-                visibility: "hidden",
-                position: "absolute",
-              }}
-            />
-            <div
-              style={{
-                backgroundImage: 'url("./images/green.webp")',
-                width: 0,
-                height: 0,
-                visibility: "hidden",
-                position: "absolute",
-              }}
-            />
-            <div
-              style={{
-                backgroundImage: 'url("./images/orange.webp")',
-                width: 0,
-                height: 0,
-                visibility: "hidden",
-                position: "absolute",
-              }}
-            />
-
             <div className="loading-below">
-              <div className="instructions">~ Swipe/Scroll to navigate ~</div>
-              <div className="enter-slot">
-                {isLoaded && (
-                  <button
-                    className="enter-button"
-                    onClick={() => setRevealed(true)}
-                    onMouseEnter={() => setIsHovered(true)}
-                    onMouseLeave={() => setIsHovered(false)}
-                  >
-                    Enter!
-                  </button>
-                )}
-              </div>
+              <div className="instructions">Setting up the paper</div>
             </div>
           </>
         )}

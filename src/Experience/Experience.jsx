@@ -1,11 +1,7 @@
 import React from "react";
-import { Canvas, extend } from "@react-three/fiber";
-
-import * as THREE from "three/webgpu";
-import * as TSL from "three/tsl";
+import { Canvas } from "@react-three/fiber";
 
 import Scene from "./Scene";
-extend(THREE);
 
 const Experience = () => {
   return (
@@ -18,17 +14,10 @@ const Experience = () => {
         transformOrigin: "center center",
       }}
       flat
-      gl={async (props) => {
-        const renderer = new THREE.WebGPURenderer({
-          ...props,
-          logarithmicDepthBuffer: true,
-        });
-        await renderer.init();
-        return renderer;
-      }}
+      gl={{ antialias: false, powerPreference: "high-performance" }}
     >
       <Scene />
-      <color attach="background" args={["#111111"]} />
+      <color attach="background" args={["#14100d"]} />
     </Canvas>
   );
 };

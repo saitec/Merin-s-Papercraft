@@ -1,22 +1,24 @@
-import React, { useEffect } from "react";
+import { useEffect, useState } from "react";
 import "./TourNav.css";
 import { useTourStore } from "../../store/useTourStore";
 import { useExperienceStore } from "../../store/useExperienceStore";
-import { STOPS } from "../../content/tour";
+import { CHAPTERS, SECTIONS, STOPS, sectionOf } from "../../content/tour";
 
-// Section-by-section navigation: one wheel flick, swipe, arrow key or click moves the camera
-// exactly one stop. A long trackpad fling still only moves one, so nothing gets skipped.
+// Five chapters, and a big Next that says where it goes. One wheel flick, swipe, arrow key or
+// click moves the camera exactly one stop. A long trackpad fling still only moves one, so nothing gets skipped.
 
 const canMove = () => {
   const ex = useExperienceStore.getState();
-  return ex.isExperienceReady && !ex.isInfoPanelOpen && !useTourStore.getState().readerOpen;
+  return ex.isExperienceReady && !ex.isInfoPanelOpen && !useTourStore.getState().readerOpen && !useTourStore.getState().sentAt;
 };
-// in free roam the camera takes the wheel, drags and keys itself (CustomCamera.jsx)
+// while you fly, the plane has the pointer (show/Show.jsx)
 const touring = () => !useTourStore.getState().free;
 
 const TourNav = () => {
   const index = useTourStore((s) => s.index);
   const free = useTourStore((s) => s.free);
+  const hoops = useTourStore((s) => s.hoops);
+  const flying = useTourStore((s) => !!s.sentAt || s.intro);
   const step = useTourStore((s) => s.step);
   const go = useTourStore((s) => s.go);
   const live = useExperienceStore((s) => s.isExperienceReady && !s.isInfoPanelOpen);
@@ -40,7 +42,7 @@ const TourNav = () => {
     };
 
     const onWheel = (e) => {
-      if (e.target.closest?.(".info-panel, .reader") || !touring()) return;
+      if (e.target.closest?.(".info-panel, .tour-sheet") || !touring()) return;
       e.preventDefault();
       const t = performance.now();
       if (locked && t - last > 240 && t - movedAt > 650) locked = false;
@@ -55,7 +57,7 @@ const TourNav = () => {
     let ty = 0;
     let tracking = false;
     const onTouchStart = (e) => {
-      if (e.target.closest?.(".info-panel, .reader, a, button") || !touring()) return;
+      if (e.target.closest?.(".info-panel, .tour-sheet, a, button, textarea") || !touring()) return;
       tracking = true;
       tx = e.touches[0].clientX;
       ty = e.touches[0].clientY;
@@ -83,6 +85,8 @@ const TourNav = () => {
         useTourStore.getState().go(0);
       } else if (k === "End" && canMove()) {
         useTourStore.getState().go(STOPS.length - 1);
+      } else if (/^[1-5]$/.test(k) && canMove()) {
+        useTourStore.getState().go(STOPS.findIndex((x) => x.chapter === CHAPTERS[k - 1].id));
       }
     };
 
@@ -98,57 +102,86 @@ const TourNav = () => {
     };
   }, []);
 
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => setSheet(false), [index, free]);
+
   const stop = STOPS[index];
-  const n = STOPS.length;
-  // stops that step through one card count as one section
-  const keys = STOPS.map((s) => s.group || s.id);
-  const sections = new Set(keys).size;
-  const section = new Set(keys.slice(0, index + 1)).size;
-  const inGroup = stop.group ? STOPS.filter((s) => s.group === stop.group) : null;
-  const beat = inGroup ? inGroup.indexOf(stop) + 1 : 0;
-  const last = index === n - 1;
+  const last = index === STOPS.length - 1;
+  const inChapter = SECTIONS.filter((x) => x.chapter === stop.chapter);
+  const here = sectionOf(index);
+  const chapter = CHAPTERS.find((c) => c.id === stop.chapter);
+  const beats = stop.group ? STOPS.filter((x) => x.group === stop.group) : null;
+  const upNext = last ? "Fly the plane" : beats && STOPS[index + 1].group === stop.group ? `PUMA, ${beats.indexOf(stop) + 2} of ${beats.length}` : STOPS[index + 1].label;
+  const jump = (i) => canMove() && go(i);
 
   return (
     <>
-    <div className={`free-hint ${live && free ? "is-up" : ""}`} aria-hidden={!free}>
-      <span className="free-hint-title">Free roam</span>
-      <span className="free-hint-tips">
-        <span>scroll to circle the room</span>
-        <span>drag to look around</span>
-        <span>pinch or ⌘ + scroll to zoom</span>
-      </span>
-      <button className="free-hint-back" onClick={() => go(0)} tabIndex={free ? 0 : -1}>
-        ↺ Take the tour again
-      </button>
-    </div>
-    <nav className={`tour-nav ${live ? "is-live" : ""} ${free ? "is-free" : ""}`} aria-label="Sections">
-      <div className="tour-ticks">
-        {STOPS.map((s, i) => (
-          <button
-            key={s.id}
-            className={`tour-tick ${i === index && !free ? "is-on" : ""} ${i < index || free ? "is-past" : ""} ${s.group && STOPS[i - 1]?.group === s.group ? "is-joined" : ""}`}
-            onClick={() => canMove() && go(i)}
-            aria-label={`${i + 1}. ${s.label}`}
-            title={s.label}
-          />
+      {/* look-around mode: a little paper sign over every card, click one to read it */}
+      <div className="signs" aria-hidden={!free}>
+        {live && free && SECTIONS.map((x) => (
+          <button key={x.id} id={`sign-${x.id}`} className="sign" onClick={() => jump(x.i)}>
+            {x.label}
+          </button>
         ))}
       </div>
-      <div className="tour-row">
-        <button className="tour-arrow" onClick={() => canMove() && (free ? go(n - 1) : step(-1))} aria-label="Previous section">
-          ‹
-        </button>
-        <div className="tour-label" aria-live="polite">
-          <span className="tour-count">
-            {free ? "the end" : `${String(section).padStart(2, "0")} / ${String(sections).padStart(2, "0")}`}
-          </span>
-          <span className="tour-name">{free ? "Free roam" : last ? `${stop.label} · next: free roam` : stop.label}</span>
-          {inGroup && !free ? <span className="tour-beat">{beat} of {inGroup.length}</span> : null}
-        </div>
-        <button className="tour-arrow" onClick={() => canMove() && (free ? go(0) : step(1))} aria-label={free ? "Start the tour again" : "Next section"}>
-          ›
-        </button>
-      </div>
-    </nav>
+
+      {sheet && (
+        <>
+          <div className="sheet-back" onClick={() => setSheet(false)} />
+          <div className="tour-sheet" role="dialog" aria-label="All stops">
+            {CHAPTERS.map((c) => (
+              <section key={c.id}>
+                <h3>{c.label}</h3>
+                {SECTIONS.filter((x) => x.chapter === c.id).map((x) => (
+                  <button key={x.id} aria-current={!free && SECTIONS[here].id === x.id} onClick={() => (x.i === index && !free ? setSheet(false) : jump(x.i))}>
+                    {x.label}
+                  </button>
+                ))}
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+
+      <nav className={`tour-nav ${live && !flying ? "is-live" : ""}`} aria-label="Tour">
+        {free ? (
+          <p className="tour-help">
+            <span className="for-mouse">{hoops === 5 ? "All five hoops! Click a sign to land there" : "Steer with the mouse, click to roll"}</span>
+            <span className="for-touch">{hoops === 5 ? "All five hoops! Tap a sign to land" : "Hold and drag to steer, tap to roll"}</span>
+            {hoops < 5 && <b>Hoops {hoops} of 5</b>}
+          </p>
+        ) : (
+          <>
+            <button className="tour-prev" onClick={() => canMove() && step(-1)} disabled={index === 0} aria-label="Previous">
+              ‹
+            </button>
+            <div className="tour-chapters">
+              {CHAPTERS.map((c) => {
+                const on = c.id === stop.chapter;
+                return (
+                  <div key={c.id} className={`tour-chapter ${on ? "is-on" : ""}`}>
+                    <button className="tour-chapter-name" aria-current={on} onClick={() => jump(SECTIONS.find((x) => x.chapter === c.id).i)}>
+                      {c.label}
+                    </button>
+                    {on && <i className="tour-bar" style={{ transform: `scaleX(${(inChapter.findIndex((x) => x.id === SECTIONS[here].id) + 1) / inChapter.length})` }} />}
+                  </div>
+                );
+              })}
+            </div>
+            <button className="tour-where" onClick={() => setSheet(!sheet)} aria-expanded={sheet}>
+              <b>{stop.label}</b>
+              <span>
+                {chapter.label}, {here + 1} of {SECTIONS.length}
+              </span>
+            </button>
+            <button className="tour-next" onClick={() => canMove() && step(1)}>
+              <span className="tour-next-label">{upNext}</span>
+              <span aria-hidden="true">›</span>
+              <span className="sr">Next</span>
+            </button>
+          </>
+        )}
+      </nav>
     </>
   );
 };

@@ -24,7 +24,7 @@ html {
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
-  font-family: "Slime Box";
+  font-family: "Amara";
 }
 
 html {
@@ -37,10 +37,9 @@ html::-webkit-scrollbar {
 }
 
 @font-face {
-  font-family: "Slime Box";
+  font-family: "Amara";
   src:
-    url("/fonts/SlimeBox.woff2") format("woff2"),
-    url("/fonts/SlimeBox.woff") format("woff");
+    url("/fonts/Amara-Black.woff2") format("woff2");
   font-weight: normal;
   font-style: normal;
   font-display: swap;

@@ -5,8 +5,9 @@ Command: npx gltfjsx@6.5.3 raw_assets\Scene_4_Fall.glb -T -j -M
 
 import { useKTX2Texture } from "../utils/ktxLoader";
 import { modelUrl } from "../utils/modelUrl";
-import React from "react";
+import React, { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
+import { tuckEdge } from "../utils/stripLetters";
 import { AnimateMesh } from "../components/AnimateMesh";
 
 export default function Model(props) {
@@ -16,10 +17,13 @@ export default function Model(props) {
   const texture_2 = useKTX2Texture("./textures/Scene_4_Fall_2.webp");
   const texture_3 = useKTX2Texture("./textures/Scene_4_Fall_3.webp");
 
+  // three lines of "Got an idea?" showed slivers of their neighbours in the texture
+  const wall = useMemo(() => tuckEdge(nodes.Scene_4_Fall_1_Baked.geometry, [0.687, 0.821], 0.6028, 0.6003), [nodes]);
+
   return (
     <group {...props} dispose={null}>
       <mesh
-        geometry={nodes.Scene_4_Fall_1_Baked.geometry}
+        geometry={wall}
         material={texture_1}
         position={nodes.Scene_4_Fall_1_Baked.position}
       />
