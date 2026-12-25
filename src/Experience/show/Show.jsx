@@ -81,7 +81,7 @@ const Show = () => {
     root.current.add(P.mesh, ...world.moments.map((m) => m.holder), ...world.hoops, toss.darts.root, toss.bits.mesh);
     // poke a moment and it plays again; poke the plane and it rolls
     world.moments.forEach((m) => (m.holder.userData.poke = () => (m.t = 0)));
-    P.mesh.userData.poke = () => (st.current.took = performance.now() / 1000);
+    P.mesh.userData.poke = () => (st.current.took = view.now / 1000);
     P.mesh.visible = false;
     P.mesh.userData.live = true; // it hovers, so it never quite rests
   }, [P, world, toss]);
@@ -92,7 +92,7 @@ const Show = () => {
     const set = (e) => {
       view.px = (e.clientX / window.innerWidth) * 2 - 1;
       view.py = 1 - (e.clientY / window.innerHeight) * 2;
-      view.steerAt = performance.now();
+      view.steerAt = view.now;
     };
     const move = (e) => {
       view.touch = e.pointerType === "touch";
@@ -111,7 +111,7 @@ const Show = () => {
       view.steerAt = -1e9;
     };
     const roll = () => {
-      st.current.took = performance.now() / 1000;
+      st.current.took = view.now / 1000;
       toss.bits.burst(view.plane.pos, 10, 0.9, 0.05);
     };
     const ray = new THREE.Raycaster();
@@ -139,7 +139,7 @@ const Show = () => {
       toss.darts.throw(from, hit.point, side, {
         bounce: !!poke || moving,
         onHit: () => {
-          view.stir = performance.now();
+          view.stir = view.now;
           poke?.(hit.point);
           toss.bits.burst(hit.point.clone().addScaledVector(ray.ray.direction, -0.1), poke ? 22 : 9, poke ? 1.8 : 1.1, size);
         },
@@ -198,7 +198,7 @@ const Show = () => {
     const ex = useExperienceStore.getState();
     const tour = useTourStore.getState();
     const s = st.current;
-    const now = performance.now() / 1000;
+    const now = view.now / 1000;
     const dt = Math.min(delta, 0.05);
     if (!ex.isExperienceReady) return;
     if (!s.t0) s.t0 = view.opened || CALM ? now - 60 : now; // after a rebuild there is no second opening
@@ -320,7 +320,7 @@ const Show = () => {
         s.pitch = 0.1;
         s.pos.y = Math.max(s.pos.y, 1.8);
       }
-      const steering = performance.now() - view.steerAt < 3000;
+      const steering = view.now - view.steerAt < 3000;
       const dead = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.08);
       s.sx += ((steering ? dead(view.px) : 0) - s.sx) * 0.09;
       s.sy += ((steering ? dead(view.py) : 0) - s.sy) * 0.09;
@@ -434,7 +434,7 @@ const Show = () => {
     }
     // a quick stroke of the pointer brushes scraps off the wall and sweeps up any in the air
     const { camera } = get();
-    if (!tour.free && !tour.sentAt && !tour.intro && g === null && !ex.isInfoPanelOpen && performance.now() - view.steerAt < 120) {
+    if (!tour.free && !tour.sentAt && !tour.intro && g === null && !ex.isInfoPanelOpen && view.now - view.steerAt < 120) {
       const F = frameOf(STOPS[tour.index]);
       hand.ray.setFromCamera(hand.xy.set(view.px, view.py), camera);
       hand.wall.setFromNormalAndCoplanarPoint(F.n, F.c);
@@ -453,7 +453,7 @@ const Show = () => {
     } else s.mark = null;
     if (toss.darts.update(dt)) busy = true;
     if (toss.bits.update(dt)) busy = true;
-    if (performance.now() - view.stir < 1800) busy = true;
+    if (view.now - view.stir < 1800) busy = true;
     if (tour.sentAt && s.wrote && size < 0.05 && !s.poof) {
       s.poof = true;
       toss.bits.burst(MOON, 50, 3.2, 0.1, 0.4);

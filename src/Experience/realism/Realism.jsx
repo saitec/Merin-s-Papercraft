@@ -8,13 +8,13 @@ import { STOPS } from "../../content/tour";
 import { useExperienceStore } from "../../store/useExperienceStore";
 import { useRoomStore } from "../../store/useRoomStore";
 
-// The camera and the lamps. Every picture is drawn several times: each time the lens, the lamps
-// and the pixel grid move a little, and the results are averaged. That one honest method gives
-// soft shadows, focus and clean edges together, with no screen effects pretending to be them.
+// The camera and the lamps. While anything moves, a frame is one clean picture, drawn quickly, so
+// the beat never drops. Once the camera rests, each new frame moves the lens, the lamps and the
+// pixel grid a little and joins the average. That one honest method gives soft shadows, focus and
+// clean edges together, with no screen effects pretending to be them.
 // The room is dark and one warm spotlight follows the tour, from the upper left, onto the piece
 // you are reading. Flying brings the room up a little so you can see where you are going.
-// While the camera glides, a frame is a few samples. Once it rests, the average keeps building,
-// so the picture settles into something close to a photograph within half a second.
+// The picture settles into something close to a photograph within a second of arriving.
 
 const UP = new THREE.Vector3(0, 1, 0);
 const NIGHT = new THREE.Color(0x5a74c8);
@@ -33,6 +33,16 @@ const disc = (u, v) => {
   return [r * Math.cos(v * 6.2832), r * Math.sin(v * 6.2832)];
 };
 
+// How sharply to draw, as a share of the full size: while moving, and at rest. A computer that
+// runs late steps down one line at once; it is let back up slowly, between stops, where nobody
+// can see the change. The canvas itself never changes size, because that alone costs a frame.
+const LEVELS = [
+  { move: 0.86, rest: 1 },
+  { move: 0.7, rest: 0.9 },
+  { move: 0.56, rest: 0.76 },
+  { move: 0.44, rest: 0.6 },
+];
+
 const QUAD = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }";
 const quad = (fragmentShader, uniforms) =>
   new THREE.ShaderMaterial({ vertexShader: QUAD, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
@@ -40,11 +50,11 @@ const quad = (fragmentShader, uniforms) =>
 // The lamps, in units of the framed piece's distance: right, up, toward the camera.
 const LAMPS = [
   // key: a big cool softbox, high and to the left
-  { at: [-0.62, 0.72, 0.66], size: 0.34, level: 1.5, color: 0xeef3ff, reach: 0.72, map: 2048, every: 1 },
+  { at: [-0.62, 0.72, 0.66], size: 0.34, level: 1.5, color: 0xeef3ff, reach: 0.72, map: 2048 },
   // the fill: a wide, faint panel beside the camera, so shadows never go flat or black
-  { at: [0.42, 0.25, 1.0], size: 1.1, level: 0.42, color: 0xfff1df, reach: 1.3, map: 1024, every: 1 },
+  { at: [0.42, 0.25, 1.0], size: 1.1, level: 0.42, color: 0xfff1df, reach: 1.3, map: 1024 },
   // a warm practical raking along the wall from the right
-  { at: [1.05, 0.3, 0.34], size: 0.22, level: 0.62, color: 0xff9d52, reach: 0.95, map: 1024, every: 2 },
+  { at: [1.05, 0.3, 0.34], size: 0.22, level: 0.62, color: 0xff9d52, reach: 0.95, map: 1024 },
 ];
 
 const Realism = () => {
@@ -54,8 +64,8 @@ const Realism = () => {
   const paper = useMemo(makePaper, []);
 
   const E = useMemo(() => {
-    const rt = (type, depth) =>
-      new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: depth, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+    const rt = (type, depth, samples = 0) =>
+      new THREE.WebGLRenderTarget(4, 4, { type, samples, depthBuffer: depth, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
     const lamps = LAMPS.map((d) => {
       const l = new THREE.SpotLight(d.color, 0, 0, 0.6, 1, 2);
       l.castShadow = true;
@@ -74,16 +84,20 @@ const Realism = () => {
       moon: new THREE.PointLight(0xa9c0ff, 0, 0, 2),
       fire: new THREE.PointLight(0xff8a3c, 0, 0, 2),
       spark: new THREE.PointLight(0xffc36b, 0, 0, 2),
-      one: rt(THREE.HalfFloatType, true),
+      one: rt(THREE.HalfFloatType, true, 4),
       A: rt(THREE.FloatType, false),
       B: rt(THREE.FloatType, false),
       mesh: Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), { frustumCulled: false }),
+      dot: new THREE.WebGLRenderTarget(1, 1),
+      warm: new THREE.Scene(),
+      plain: new THREE.MeshBasicMaterial(),
       qs: new THREE.Scene(),
       qc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
       add: quad(
-        `varying vec2 vUv; uniform sampler2D a, b; uniform float k, keep, fresh;
+        `uniform sampler2D a, b; uniform float k, keep, fresh;
         void main() {
-          vec4 s = texture2D(b, vUv), h = texture2D(a, vUv);
+          ivec2 p = ivec2(gl_FragCoord.xy);
+          vec4 s = texelFetch(b, p, 0), h = texelFetch(a, p, 0);
           s.rgb = min(max(s.rgb, 0.), 4.);
           float live = 1. - s.a;
           float mask = max(live, h.a * keep);         // where something moved lately, trust the new picture more
@@ -93,13 +107,20 @@ const Realism = () => {
         { a: { value: null }, b: { value: null }, k: { value: 1 }, keep: { value: 0.96 }, fresh: { value: 0.3 } },
       ),
       grade: quad(
-        `varying vec2 vUv; uniform sampler2D a; uniform float asp, seed, expo, beam, wide; uniform vec2 from, onto;
+        `varying vec2 vUv; uniform sampler2D a; uniform float asp, seed, expo, beam, wide; uniform vec2 from, onto, area;
+        // the picture may be drawn smaller than the window: read it smoothly between its pixels
+        vec3 look(vec2 uv) {
+          vec2 p = uv * area - .5, f = fract(p); ivec2 i = ivec2(floor(p)), m = ivec2(area) - 1, o = ivec2(0);
+          vec3 a0 = texelFetch(a, clamp(i, o, m), 0).rgb, a1 = texelFetch(a, clamp(i + ivec2(1, 0), o, m), 0).rgb;
+          vec3 b0 = texelFetch(a, clamp(i + ivec2(0, 1), o, m), 0).rgb, b1 = texelFetch(a, clamp(i + 1, o, m), 0).rgb;
+          return mix(mix(a0, a1, f.x), mix(b0, b1, f.x), f.y);
+        }
         float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031 + seed * .013); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         // highlights roll off like film; everything under them keeps its printed colour
         vec3 film(vec3 c) { vec3 x = max(c - .62, 0.); return min(c, .62) + .38 * (1. - exp(-x / .38)); }
         void main() {
           vec2 q = (vUv - .5) * vec2(min(1., asp), min(1., 1. / asp));
-          vec3 c = texture2D(a, vUv).rgb * expo;
+          vec3 c = look(vUv) * expo;
           // the air in the beam catches a little of the light
           vec2 s = vec2(asp, 1.), o = (vUv - from) * s, x = (onto - from) * s;
           float len = length(x), t = dot(o, x) / (len * len), side = abs(o.x * x.y - o.y * x.x) / len;
@@ -114,12 +135,12 @@ const Realism = () => {
           c += (h(gl_FragCoord.xy) + h(gl_FragCoord.xy + 61.7) - 1.) * .022 * (1. - l * .6);
           gl_FragColor = vec4(c, 1.);
         }`,
-        { a: { value: null }, asp: { value: 1 }, seed: { value: 0 }, expo: { value: 1 }, beam: { value: 0 }, wide: { value: 0.3 }, from: { value: new THREE.Vector2() }, onto: { value: new THREE.Vector2() } },
+        { a: { value: null }, asp: { value: 1 }, seed: { value: 0 }, expo: { value: 1 }, beam: { value: 0 }, wide: { value: 0.3 }, from: { value: new THREE.Vector2() }, onto: { value: new THREE.Vector2() }, area: { value: new THREE.Vector2(4, 4) } },
       ),
     };
   }, [phone]);
 
-  const st = useRef({ n: 0, i: 0, w: 0, h: 0, ms: 16, slow: 0, scale: 1, S: 4, eye: new THREE.Vector3(), quat: new THREE.Quaternion(), look: null, d: 5 });
+  const st = useRef({ n: 0, i: 0, w: 0, h: 0, W: 0, H: 0, ms: 16, slow: 0, level: 0, bad: 0, good: 0, tries: 0, soft: 0, turn: 0, eye: new THREE.Vector3(), quat: new THREE.Quaternion(), look: null, d: 5 });
 
   // hang the lamps; as each part of the room arrives, swap its flat materials for lit card
   useEffect(() => {
@@ -142,26 +163,70 @@ const Realism = () => {
         o.receiveShadow = !o.userData.noShade;
       });
       st.current.glow = [...made.values()].filter((m) => m.userData.glow);
-      st.current.n = 0;
     };
     relight();
     view.relight = relight;
+    view.nudge = () => (st.current.n = Math.min(st.current.n, 6)); // something new is in the room: let it in quickly
+    // Everything below happens before a part of the room is shown, so that showing it costs nothing.
+    // Shaders are built for the picture we really draw into, on the browser's own threads.
+    view.prime = (root) => {
+      const old = gl.getRenderTarget();
+      gl.setRenderTarget(E.one);
+      const done = gl.compileAsync(root, camera, scene);
+      gl.setRenderTarget(old);
+      return done.catch(() => {});
+    };
+    view.warm = (shapes) => {
+      E.warm.clear();
+      for (const g of shapes) E.warm.add(Object.assign(new THREE.Mesh(g, E.plain), { frustumCulled: false }));
+      const old = gl.getRenderTarget();
+      gl.setRenderTarget(E.dot);
+      gl.render(E.warm, E.qc);
+      gl.setRenderTarget(old);
+      E.warm.clear();
+    };
+    // One drawing of everything there is, hidden moments included, behind the opening page. What
+    // the graphics chip meets here for the first time it won't stop to think about later.
+    view.rehearse = () => {
+      const was = [];
+      let print = null;
+      scene.traverse((o) => {
+        was.push([o, o.visible, o.frustumCulled]);
+        o.visible = true;
+        o.frustumCulled = false;
+        if (o.material?.alphaTest > 0.5) print ||= o.material.map;
+      });
+      // the later quarters are printed on both sides
+      const both = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), toPaper(new THREE.MeshBasicMaterial({ map: print, alphaTest: 0.6, side: THREE.DoubleSide }), paper, false));
+      both.castShadow = both.receiveShadow = true;
+      both.frustumCulled = false;
+      scene.add(both);
+      E.lamps.forEach((l) => (l.shadow.needsUpdate = true));
+      const old = gl.getRenderTarget();
+      gl.setRenderTarget(E.one);
+      gl.render(scene, camera);
+      gl.setRenderTarget(old);
+      scene.remove(both);
+      both.geometry.dispose();
+      was.forEach(([o, seen, cull]) => {
+        o.visible = seen;
+        o.frustumCulled = cull;
+      });
+    };
     if (import.meta.env.DEV) window.__realism = { E, st: st.current, scene, gl };
     return () => {
-      view.relight = null;
+      view.relight = view.nudge = view.prime = view.warm = view.rehearse = null;
       scene.remove(E.ambient, E.moon, E.fire, E.spark, ...E.lamps, ...E.lamps.map((l) => l.target));
       made.forEach((m) => m.dispose());
     };
-  }, [E, gl, scene, paper]);
+  }, [E, gl, scene, camera, paper]);
 
-  // how many pixels to draw: sharp on a good computer, lighter on a phone, and it gives way if frames run late
+  // how many pixels the window gets: sharp on a good computer, lighter on a phone
   useEffect(() => {
     const area = size.width * size.height;
     const cap = phone ? 0.95e6 : 2.3e6;
     const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(cap / area));
-    st.current.base = dpr;
-    st.current.S = phone ? 2 : 4;
-    setDpr(dpr * st.current.scale);
+    setDpr(dpr);
   }, [size.width, size.height, phone, setDpr]);
 
   const v = useMemo(() => Array.from({ length: 8 }, () => new THREE.Vector3()), []);
@@ -176,37 +241,13 @@ const Realism = () => {
     if (s.tick === 4 && !ex.isExperienceReady) ex.setIsExperienceReady(true);
     // behind the newspaper the picture stands still; left alone for a while, it draws half as often
     if (ex.isInfoPanelOpen) return;
-    const now = performance.now();
-    const quiet = s.still > 3 && !view.busy && !view.words && now - view.steerAt > 15000;
+    const quiet = s.still > 3 && !view.busy && !view.words && view.now - view.steerAt > 15000;
     if (quiet && s.tick & 1) return;
-    // hold the frame rate: fewer samples first, then fewer pixels. Give them back when there is room,
-    // waiting longer each time that turns out to be too much. (Before drawing, so a resize never flashes.)
-    if (delta < 0.25 && !quiet) s.ms += (delta * 1000 - s.ms) * 0.05;
-    if (++s.slow > 45) {
-      s.slow = 0;
-      const top = phone ? 2 : 4;
-      // a chip that can't keep up even at its lightest gets pictures instead
-      s.lost = s.ms > 85 && s.S <= 2 && s.scale < 0.65 ? (s.lost || 0) + 1 : 0;
-      if (s.lost > 4) return useRoomStore.getState().useStills();
-      if (s.ms > 24 && s.S > 2) s.S--;
-      else if (s.ms > 28 && s.scale > 0.6) {
-        s.scale *= 0.85;
-        s.easy = 0;
-        s.wait = Math.min(64, (s.wait || 3) * 2);
-        setDpr(s.base * s.scale);
-      } else if (s.ms < 18 && ++s.easy > (s.wait || 3)) {
-        s.easy = 0;
-        if (s.scale < 1) {
-          s.scale = Math.min(1, s.scale / 0.85);
-          setDpr(s.base * s.scale);
-        } else if (s.S < top) s.S++;
-      }
-    }
     gl.getDrawingBufferSize(buf);
-    if (buf.x !== s.w || buf.y !== s.h) {
-      s.w = buf.x;
-      s.h = buf.y;
-      for (const t of [E.one, E.A, E.B]) t.setSize(s.w, s.h);
+    if (buf.x !== s.W || buf.y !== s.H) {
+      s.W = buf.x;
+      s.H = buf.y;
+      for (const t of [E.one, E.A, E.B]) t.setSize(s.W, s.H);
       s.n = 0;
     }
 
@@ -222,6 +263,35 @@ const Realism = () => {
     s.eye.copy(eye);
     s.quat.copy(q);
     proj.copy(camera.projectionMatrix);
+    // hold the beat. A few late frames close together and we draw smaller from the next one on
+    const late = view.gap > view.step * 1.45 && view.gap < 250;
+    s.bad = Math.max(0, s.bad + (late ? 1 : -0.1));
+    s.good = late ? 0 : s.good + 1;
+    if (view.gap < 250) s.ms += (view.gap - s.ms) * 0.05;
+    if (s.bad > 3.5 && s.tick > 20) {
+      if (s.level < LEVELS.length - 1) s.level++;
+      s.bad = s.good = 0;
+    } else if (moved && !s.gone && s.level && s.good > 1200 && s.tries < 2) {
+      s.level--;
+      s.good = 0;
+      s.tries++;
+    }
+    s.gone = moved;
+    // a chip that can't keep up even at its lightest gets pictures instead
+    if (++s.slow > 45) {
+      s.slow = 0;
+      s.lost = s.ms > 85 && s.level === LEVELS.length - 1 ? (s.lost || 0) + 1 : 0;
+      if (s.lost > 4) return useRoomStore.getState().useStills();
+    }
+    const share = LEVELS[s.level][moved || view.free ? "move" : "rest"];
+    const wide = Math.round(s.W * share);
+    const tall = Math.round(s.H * share);
+    if (wide !== s.w || tall !== s.h) {
+      s.w = wide;
+      s.h = tall;
+      s.n = 0;
+      for (const t of [E.one, E.A, E.B]) t.viewport.set(0, 0, wide, tall);
+    }
     if (moved) s.n = 0;
     const was = s.still || 0;
     s.still = moved ? 0 : was + delta;
@@ -245,7 +315,7 @@ const Realism = () => {
     // the key leans toward the pointer, so shadows slide over the paper as you move
     s.px = (s.px || 0) + (view.px - (s.px || 0)) * 0.04;
     s.py = (s.py || 0) + (view.py - (s.py || 0)) * 0.04;
-    const t = performance.now() / 1000;
+    const t = view.now / 1000;
     const leanX = (phone ? 0 : s.px * 0.3) + Math.sin(t * 0.23) * 0.05;
     const leanY = (phone ? 0 : s.py * 0.16) + Math.sin(t * 0.17) * 0.03;
     // lamps off: the room goes to moonlight and the key lamp becomes a torch in your hand
@@ -281,8 +351,9 @@ const Realism = () => {
     uStill.value = busy || s.still < 1.6 ? 0 : 1;
     const swift = dawn < 1 || s.aim.distanceTo(aimed) > 0.02 || (nk > 0.01 && nk < 0.99);
     const floor = moved ? 0 : swift ? 1 / 8 : busy || s.still < 2 || nk > 0.5 ? 1 / 18 : 1 / 96;
-    // focus pull: the lens opens as the camera comes to rest
-    s.open = (s.open || 0) + ((moved || view.free ? 0 : 1) - (s.open || 0)) * (moved ? 0.3 : 0.05);
+    // focus pull: the lens opens and the shadows soften as the picture comes to rest. While things
+    // still move there is only one drawing per frame, so lens and lamps hold nearly still too
+    s.soft += ((moved || view.free ? 0 : busy ? 0.3 : 1) - s.soft) * (moved ? 0.3 : 0.05);
 
     const base = proj.clone();
     const pos = camera.matrixWorld.clone();
@@ -292,13 +363,11 @@ const Realism = () => {
     const want = view.focus || Math.max(1, v[7].subVectors(view.look, eye).dot(Z));
     s.focus = s.focus ? s.focus + (want - s.focus) * 0.12 : want;
     const focus = s.focus;
-    const ap = focus * 0.0125 * s.open;
-    const S = s.still < 2.5 ? s.S : busy ? Math.max(1, s.S >> 1) : 1;
-
-    for (let j = 0; j < S; j++) {
-      const i = moved ? j : s.i++;
+    const ap = focus * 0.0125 * s.soft;
+    {
+      const i = moved ? s.i : s.i++;
       const [lx, ly] = disc(...r2(i, 0)).map((a) => a * ap);
-      const [jx, jy] = r2(i, 1);
+      const [jx, jy] = r2(i, 1).map((a) => (a * 2 - 1) * s.soft);
       camera.matrixWorld.copy(pos);
       const m = camera.matrixWorld.elements;
       m[12] += X.x * lx + Y.x * ly;
@@ -306,16 +375,18 @@ const Realism = () => {
       m[14] += X.z * lx + Y.z * ly;
       camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
       const P = camera.projectionMatrix.copy(base).elements;
-      P[8] += (-P[0] * lx) / focus + (jx * 2 - 1) / s.w;
-      P[9] += (-P[5] * ly) / focus + (jy * 2 - 1) / s.h;
+      P[8] += (-P[0] * lx) / focus + jx / s.w;
+      P[9] += (-P[5] * ly) / focus + jy / s.h;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       camera.matrixWorldAutoUpdate = false;
 
       E.lamps.forEach((l, k) => {
         const d = LAMPS[k];
-        if (i % d.every && s.n + j > 0) return;
+        // at a stop the other two lamps are nearly out: their shadows take turns
+        l.shadow.radius = (k ? 2 : 3) + 4 * (1 - s.soft);
+        if (k && (s.turn + k) % 2 && s.lit) return;
         const D = s.d;
-        const [u, w] = r2(i / d.every, 2 + k);
+        const [u, w] = r2(i, 2 + k).map((q) => 0.5 + (q - 0.5) * s.soft);
         const a = k ? 0 : 1;
         const x = (d.at[0] + leanX * a + (u - 0.5) * d.size) * D;
         const y = (d.at[1] + leanY * a + (w - 0.5) * d.size) * D;
@@ -351,6 +422,8 @@ const Realism = () => {
         l.target.updateMatrixWorld();
         l.shadow.needsUpdate = true;
       });
+      s.lit = true;
+      s.turn++;
 
       gl.setRenderTarget(E.one);
       gl.render(scene, camera);
@@ -359,7 +432,7 @@ const Realism = () => {
       U.b.value = E.one.texture;
       // for the first moments badges are still folding up, so forget quickly; then settle
       // a moving piece is nearly all new each frame, however few samples that frame has
-      U.fresh.value = busy || moved ? 1 - Math.pow(0.22, 1 / S) : 0.14;
+      U.fresh.value = moved ? 1 : busy ? 0.7 : 0.14;
       U.k.value = Math.max(1 / (s.n + 1), floor);
       E.mesh.material = E.add;
       gl.setRenderTarget(E.B);
@@ -375,6 +448,7 @@ const Realism = () => {
 
     const g = E.grade.uniforms;
     g.a.value = E.A.texture;
+    g.area.value.set(s.w, s.h);
     g.asp.value = s.w / s.h;
     g.seed.value = s.i % 7;
     const lampAt = v[4].copy(s.look).addScaledVector(R, LAMPS[0].at[0] * s.d).addScaledVector(N, LAMPS[0].at[2] * s.d);

@@ -154,6 +154,7 @@ Merin-s-Papercraft/
 │   │   └── Stills/                  ← the pictures that stand in for the 3D
 │   └── Experience/
 │       ├── Scene.jsx, Room.jsx      ← what is in the room, and how each quarter arrives
+│       ├── Pacer.jsx                ← ⏱️ keeps an even 60 pictures a second on any screen
 │       ├── words/                   ← ✂️ turns walls.js into standing letters and printed cards
 │       ├── realism/                 ← 🔦 Realism.jsx (lamps, spotlight, averaging, grade), paper.js (the paper surface)
 │       ├── show/                    ← 🎭 what moves: pieces.js (the paper moments), plane.js (letter + plane),
@@ -291,6 +292,13 @@ Everything about the walk lives in **`src/content/tour.js`**, one entry per stop
 **🅰️ The words on screen.** Each entry in `src/content/merin.js` has a `shout`: the few huge words, with *stars* round the gold ones. Keep it under about 24 characters. `dek` is the sentence under them and `body` shows behind Read more. In a group (PUMA), step 1, 2, 3 highlights line 1, 2, 3 of the card.
 
 **🔦 The spotlight.** It lives in `Realism.jsx`. `pool` is how wide the warm circle is, `sp` how far the rest of the room drops (1 on the tour, 0 while flying), `SPOT` its colour, and `beam` the faint shaft of light in the air.
+
+**⏱️ Keeping it smooth.** Four habits stop the room from stuttering; keep them when you add things.
+
+- `Pacer.jsx` runs the clock. Read time from `view.now` in anything that moves with the camera, not from `performance.now()`, so one late picture doesn't make it jump.
+- `Realism.jsx` draws the room once per picture and averages the pictures after the camera stops. If a computer runs late it steps down `LEVELS`, which draws fewer pixels.
+- `Room.jsx` brings each quarter in through small steps (pictures, shaders, shapes) and shows it only between camera moves.
+- A stop's clip starts after the camera lands (`arrived` in `useTourStore`).
 
 **🎭 Add a paper moment.** In `show/pieces.js`, write a function that builds cut-paper pieces and returns `{ g, run(t) }`, then add it under the stop's `id`. `t` is seconds since the camera arrived; return `false` once it has settled so the picture can sharpen. For fireworks, push `[sideways, climb]` pairs into `this.rockets`, as the lanterns do.
 

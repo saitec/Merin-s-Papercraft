@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./StoryCard.css";
 import { useExperienceStore } from "../../store/useExperienceStore";
 import { useTourStore } from "../../store/useTourStore";
@@ -13,6 +13,17 @@ const HOLD = 5600; // ms each clip or page stays up
 const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const byId = Object.fromEntries(CLIPPINGS.map((c) => [c.id, c]));
 
+// A clip that waits for the camera: its poster shows at once, and the video only starts to load and
+// play when the room has stopped moving, so the two never fight over the same moment.
+const Clip = ({ m }) => {
+  const ref = useRef();
+  const arrived = useTourStore((s) => s.arrived);
+  useEffect(() => {
+    if (arrived && !CALM) ref.current.play().catch(() => {});
+  }, [arrived]);
+  return <video ref={ref} src={m.src} poster={m.src.replace(/\.mp4$/, "_poster.webp")} muted controls={CALM} loop playsInline preload="none" aria-label={m.caption} />;
+};
+
 // real clips and pages from the stop, or the story's own picture when it has none
 const Media = ({ media, img, live }) => {
   const [k, setK] = useState(0);
@@ -23,14 +34,14 @@ const Media = ({ media, img, live }) => {
     return () => clearInterval(id);
   }, [live, n, k]);
 
-  if (!n) return img ? <div className="story-media"><img src={img} alt="" draggable="false" /></div> : null;
+  if (!n) return img ? <div className="story-media"><img src={img} alt="" decoding="async" draggable="false" /></div> : null;
   const m = media[k % n];
   return (
     <div className="story-media">
       {m.type === "video" ? (
-        <video key={m.src} src={m.src} poster={m.src.replace(/\.mp4$/, "_poster.webp")} muted autoPlay={!CALM} controls={CALM} loop playsInline preload="auto" aria-label={m.caption} />
+        <Clip key={m.src} m={m} />
       ) : (
-        <img key={m.src} className="is-page" src={m.src} alt={m.caption} draggable="false" />
+        <img key={m.src} className="is-page" src={m.src} alt={m.caption} decoding="async" draggable="false" />
       )}
       <a className="story-source" href={m.href} target="_blank" rel="noreferrer" title={m.caption}>
         {m.source} ↗

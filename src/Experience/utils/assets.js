@@ -24,7 +24,24 @@ const get = async (url) => {
   throw why;
 };
 
+// Long work is done in short sittings, so the page can draw a frame in between.
+const breath = () => {
+  let from = performance.now();
+  return () => {
+    if (performance.now() - from < 4) return null;
+    return new Promise((r) => {
+      const c = new MessageChannel();
+      c.port1.onmessage = () => {
+        from = performance.now();
+        r();
+      };
+      c.port2.postMessage(0);
+    });
+  };
+};
+
 const unpack = async (text) => {
+  const rest = breath();
   const bin = atob(text.trim());
   const zipped = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) zipped[i] = bin.charCodeAt(i);
@@ -45,8 +62,10 @@ const unpack = async (text) => {
   const nodes = {};
   for (const m of head) {
     const [px, py, pz] = [0, 1, 2].map(() => column(m.v, true));
+    await rest();
     const n = [0, 1, 2].map(() => column(m.v, false));
     const uv = [0, 1].map(() => column(m.v, true));
+    await rest();
     const P = new Float32Array(m.v * 3);
     const N = new Int8Array(m.v * 4);
     const U = new Uint16Array(m.v * 2);
@@ -58,6 +77,7 @@ const unpack = async (text) => {
       U[i * 2] = uv[0][i];
       U[i * 2 + 1] = uv[1][i];
     }
+    await rest();
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(P, 3));
     g.setAttribute("normal", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true));
@@ -104,9 +124,31 @@ const PictureLoader = make(async (url) => {
   t.minFilter = THREE.LinearFilter;
   t.colorSpace = THREE.SRGBColorSpace;
   t.needsUpdate = true;
-  t.onUpdate = () => image.close?.(); // it lives on the graphics chip now
   return t;
 });
+
+// Put one picture on the graphics chip: in one go while the opening page is up, later in strips,
+// one per frame, because a whole one is long enough to miss a beat.
+const STRIP = 256;
+export const putPicture = async (gl, t, slowly, frame) => {
+  const image = t.image;
+  if (!image?.width || t.userData.up) return;
+  t.userData.up = true;
+  t.source.dataReady = !slowly;
+  gl.initTexture(t);
+  if (slowly) {
+    const from = new THREE.Texture(image);
+    const area = new THREE.Box2();
+    const to = new THREE.Vector2();
+    for (let y = 0; y < image.height; y += STRIP) {
+      await frame();
+      area.min.set(0, y);
+      area.max.set(image.width, Math.min(image.height, y + STRIP));
+      gl.copyTextureToTexture(from, t, area, to.set(0, y));
+    }
+  }
+  image.close?.(); // it lives on the graphics chip now
+};
 
 // phones and small-memory computers get pictures at half the width: a quarter of the memory
 const memory = navigator.deviceMemory || 8;

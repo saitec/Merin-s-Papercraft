@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import Scene from "./Scene";
+import Pacer from "./Pacer";
 import { PARTS } from "./parts";
 import { forget, lite } from "./utils/assets";
 import { useRoomStore } from "../store/useRoomStore";
@@ -26,8 +27,9 @@ const Guard = () => {
 const Experience = () => {
   const run = useRoomStore((s) => s.run);
   return (
-    <Canvas key={run} id="canvas-container" flat gl={{ antialias: false, alpha: false, stencil: false, powerPreference: "high-performance" }} aria-hidden="true">
+    <Canvas key={run} id="canvas-container" frameloop="never" flat gl={{ antialias: false, alpha: false, stencil: false, powerPreference: "high-performance" }} aria-hidden="true">
       <Guard />
+      <Pacer />
       <color attach="background" args={["#14100d"]} />
       <Scene />
     </Canvas>

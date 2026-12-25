@@ -130,7 +130,7 @@ const CustomCamera = () => {
     glide.current = {
       from: { pos: n.pos.clone(), look: n.look.clone(), ox: n.ox, oy: n.oy, p: n.p },
       to: { ...to, p: n.p + dp },
-      t0: performance.now(),
+      t0: view.now,
       beat,
       dur: beat ? 900 : hop ? 1150 : 1000 * THREE.MathUtils.clamp(0.95 + travel * 0.05 + Math.abs(dp) * 1.6, 1.0, 2.2),
       pull: hop ? 0 : THREE.MathUtils.clamp(0.18 + Math.abs(dp) * 2.2 + travel * 0.012, 0.18, 0.6),
@@ -235,7 +235,7 @@ const CustomCamera = () => {
     }
 
     // glides open the lens a touch (a soft dolly-zoom feel), then settle at the fitted lens
-    const kick = g && !f.on ? g.kick * Math.sin(Math.PI * Math.min(1, (performance.now() - g.t0) / g.dur)) : 0;
+    const kick = g && !f.on ? g.kick * Math.sin(Math.PI * Math.min(1, (view.now - g.t0) / g.dur)) : 0;
 
     const fov = f.on ? 58 : FOV + kick;
     if (Math.abs(cam.fov - fov) > 0.01) {
@@ -244,7 +244,7 @@ const CustomCamera = () => {
     }
 
     if (g && !f.on) {
-      const raw = Math.min(1, (performance.now() - g.t0) / g.dur);
+      const raw = Math.min(1, (view.now - g.t0) / g.dur);
       const e = ease(raw);
       const p = g.from.p + (g.to.p - g.from.p) * e;
       // offsets of both ends from the camera loop, blended and pulled back mid-glide
@@ -263,7 +263,7 @@ const CustomCamera = () => {
       if (raw >= 1) {
         n.p = wrap(g.to.p);
         glide.current = null;
-        n.since = performance.now();
+        n.since = view.now;
         useTourStore.getState().setArrived(true);
       }
     }
@@ -282,14 +282,14 @@ const CustomCamera = () => {
     cameraGroupRef.current.lookAt(n.look);
     view.look.copy(n.look);
     view.free = f.on;
-    view.glide = g && !f.on && glide.current ? Math.min(1, (performance.now() - g.t0) / g.dur) : null;
+    view.glide = g && !f.on && glide.current ? Math.min(1, (view.now - g.t0) / g.dur) : null;
     view.eye.copy(n.pos);
 
     // the camera truly rests at a stop, so the picture can settle; the lamp follows the mouse instead
     if (Math.abs(n.bank) < 0.0004 && !g) n.bank = 0;
     const jolt = CALM ? 0 : view.shake * 0.006;
     view.shake = view.shake < 0.02 ? 0 : view.shake * Math.exp(-Math.min(delta, 0.05) * 6);
-    const at = performance.now();
+    const at = view.now;
     cam.rotation.set(Math.sin(at * 0.071) * jolt, Math.PI + Math.sin(at * 0.093) * jolt, n.bank);
 
     const W = size.width;

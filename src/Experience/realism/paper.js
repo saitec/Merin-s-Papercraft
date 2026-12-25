@@ -163,7 +163,8 @@ export const toPaper = (src, paper, live) => {
         normal = normalize(normal + uRelief * (vAx * dn.x + vAy * dn.y + cross(vAx, vAy) * dn.z));
         roughnessFactor *= grain.b; diffuseColor.rgb *= .95 + .1 * grain.a;`,
       )
-      .replace("#include <dithering_fragment>", m.transparent ? "" : "gl_FragColor.a = LIVE;");
+      .replace("#include <dithering_fragment>", `gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(1.6)); // pure white already; brighter only makes edges jagged
+${m.transparent ? "" : "gl_FragColor.a = LIVE;"}`);
   };
   m.customProgramCacheKey = () => `paper${live || 0}${m.transparent ? 1 : 0}${grain}`;
   return m;

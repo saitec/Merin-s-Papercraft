@@ -2,6 +2,9 @@ import * as THREE from "three";
 
 // Shared between the camera, the lamps, the plane and the paper moments, once per frame.
 export const view = {
+  now: 0, // the room's own clock, in ms. A late frame slows it down instead of making things jump (Pacer.jsx)
+  gap: 16.7, // how long the last frame really took, and how long it should have
+  step: 16.7,
   look: new THREE.Vector3(0, 3, -10), // what the camera looks at
   eye: new THREE.Vector3(),
   free: false, // the visitor is flying the plane
@@ -14,6 +17,10 @@ export const view = {
   cards: {}, // the job cards that spring up in summer
   words: false, // the letters are standing up
   relight: null, // turn whatever was just added into lit card (Realism.jsx)
+  nudge: null,
+  prime: null, // build the shaders for a new part before anyone sees it
+  warm: null, // put its shapes on the graphics chip, a few at a time
+  rehearse: null, // draw everything once, behind the opening page
   opened: false, // the letter has already had its moment
   px: 0, // pointer, -1..1
   py: 0,
